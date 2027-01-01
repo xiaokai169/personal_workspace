@@ -126,6 +126,29 @@ export async function apiMe(): Promise<{ user: SessionUser }> {
     return request('GET', '/api/me');
 }
 
+/* ------------------------------- 邀请码 ------------------------------- */
+
+/** 我的邀请码状态（7 天有效、用过一次即失效） */
+export interface InviteStatus {
+    code: string | null;
+    createdAt: string | null;
+    expiresAt: string | null;
+    usedBy: string | null;
+    usedAt: string | null;
+    expired: boolean;
+    used: boolean;
+    remainingMs: number;
+}
+
+export async function apiGetInvite(): Promise<{ invite: InviteStatus; ttlDays: number }> {
+    return request('GET', '/api/invites/me');
+}
+
+/** 生成 / 重新生成邀请码，旧的未使用邀请码随之作废 */
+export async function apiCreateInvite(): Promise<{ invite: InviteStatus; ttlDays: number }> {
+    return request('POST', '/api/invites');
+}
+
 /* ------------------------------- 数据 ------------------------------- */
 
 export interface RemoteDoc {

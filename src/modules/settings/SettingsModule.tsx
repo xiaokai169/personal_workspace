@@ -6,15 +6,19 @@ import { useEffect, useState } from 'react';
 import {
     ApiFailure,
     apiAiChat,
+    apiCreateInvite,
+    apiGetInvite,
     currentVersion,
     fetchLatestRelease,
     isNewerVersion,
     isTauri,
+    type InviteStatus,
 } from '../../api/remote';
 import { openTarget } from '../../api/store';
 import { flushPending, useWorkbench } from '../../store/useWorkbench';
 import { toast } from '../../store/useToast';
 import { AI_PROVIDER_PRESETS, THEME_OPTIONS, type AiConfig } from '../../types';
+import { formatDateTime } from '../../utils/date';
 
 export function SettingsModule() {
     const settings = useWorkbench((state) => state.settings);
@@ -127,6 +131,65 @@ export function SettingsModule() {
             toast('检查更新失败，请检查网络后重试', 'error');
         } finally {
             setCheckingUpdate(false);
+        }
+    };
+
+    /* ------------------------------ 邀请码 ------------------------------ */
+
+    const [invite, setInvite] = useState<InviteStatus | null>(null);
+    const [inviteLoading, setInviteLoading] = useState(false);
+
+    // 进入设置页时取一次当前邀请码状态；失败静默，不影响其它设置项
+    useEffect(() => {
+        let cancelled = false;
+        void apiGetInvite()
+            .then((result) => {
+                if (!cancelled) {
+                    setInvite(result.invite);
+                }
+            })
+            .catch(() => {
+                // 拉取失败保持空状态，用户点「生成邀请码」时还会再请求一次并提示错误
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    const inviteValid = invite !== null && invite.code !== null && !invite.used && !invite.expired;
+    const inviteDaysLeft =
+        invite && inviteValid ? Math.max(1, Math.ceil(invite.remainingMs / (24 * 60 * 60 * 1000))) : 0;
+
+    /** 生成 / 重新生成邀请码（旧的有效码会作废） */
+    const handleCreateInvite = async () => {
+        if (inviteLoading) {
+            return;
+        }
+        setInviteLoading(true);
+        try {
+            const result = await apiCreateInvite();
+            setInvite(result.invite);
+            toast('已生成邀请码，7 天内有效', 'info');
+        } catch (error) {
+            toast(
+                error instanceof ApiFailure ? error.message : '生成邀请码失败，请稍后重试',
+                'error',
+            );
+        } finally {
+            setInviteLoading(false);
+        }
+    };
+
+    /** 复制邀请码到剪贴板 */
+    const handleCopyInvite = async () => {
+        if (!invite?.code) {
+            return;
+        }
+        try {
+            await navigator.clipboard.writeText(invite.code);
+            toast('已复制邀请码', 'info');
+        } catch {
+            toast('复制失败，请手动选中复制', 'error');
         }
     };
 
@@ -375,6 +438,69 @@ export function SettingsModule() {
                                 {focus.sessions.length} 条 · 共 {totalFocusMinutes} 分钟
                             </span>
                         </div>
+                    </div>
+                </div>
+
+                {/* 邀请注册 */}
+                <div className="panel panel-invite">
+                    <div className="panel-head">
+                        <div className="panel-title">
+                            <span className="emoji">🎟️</span>
+                            邀请注册
+                        </div>
+                        {invite === null ? null : inviteValid ? (
+                            <span className="tag ok">有效</span>
+                        ) : invite.used ? (
+                            <span className="tag">已使用</span>
+                        ) : invite.expired ? (
+                            <span className="tag warn">已过期</span>
+                        ) : null}
+                    </div>
+
+                    {invite && invite.code ? (
+                        <>
+                            <div className="invite-code-row">
+                                <div className={`invite-code ${inviteValid ? '' : 'dim'}`}>
+                                    {invite.code}
+                                </div>
+                                {inviteValid ? (
+                                    <button
+                                        className="btn ghost sm"
+                                        onClick={() => void handleCopyInvite()}
+                                    >
+                                        复制
+                                    </button>
+                                ) : null}
+                            </div>
+                            <p className="setting-hint" style={{ marginTop: 0 }}>
+                                {invite.used
+                                    ? `已被「${invite.usedBy}」用于注册，还想邀请别人请重新生成。`
+                                    : invite.expired
+                                      ? `已于 ${formatDateTime(invite.expiresAt ?? '')} 过期，重新生成一个即可。`
+                                      : `有效期至 ${formatDateTime(invite.expiresAt ?? '')}，还剩约 ${inviteDaysLeft} 天；被使用一次后立即失效。`}
+                            </p>
+                        </>
+                    ) : (
+                        <p className="setting-hint" style={{ marginTop: 0 }}>
+                            把邀请码发给朋友，对方注册时填上即可。每个邀请码 7 天内有效，用过一次就失效。
+                        </p>
+                    )}
+
+                    <div className="invite-actions">
+                        <button
+                            className="btn primary"
+                            disabled={inviteLoading}
+                            onClick={() => void handleCreateInvite()}
+                        >
+                            {inviteLoading
+                                ? '生成中…'
+                                : invite && invite.code && !inviteValid
+                                  ? '重新生成邀请码'
+                                  : invite && invite.code
+                                    ? '重新生成'
+                                    : '生成邀请码'}
+                        </button>
+                        <span className="setting-hint">重新生成会让上一个未使用的邀请码立即失效</span>
                     </div>
                 </div>
 

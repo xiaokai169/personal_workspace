@@ -15,6 +15,7 @@ import { chat, type ChatMessage } from './ai.js';
 import { login, logout, register, verifyToken, type User } from './auth.js';
 import { config } from './config.js';
 import { isStoreKind, listDocs, putDoc } from './docs.js';
+import { createInvite, getInvite, INVITE_TTL_DAYS } from './invites.js';
 
 const app = Fastify({
     logger: { level: 'info' },
@@ -107,6 +108,27 @@ app.get('/api/me', async (request, reply) => {
         return;
     }
     return { user: { id: user.id, username: user.username } };
+});
+
+/* ------------------------------ 邀请码 ------------------------------ */
+
+/** 查看自己当前的邀请码（7 天有效、用过一次即失效） */
+app.get('/api/invites/me', async (request, reply) => {
+    const user = requireUser(request, reply);
+    if (!user) {
+        return;
+    }
+    return { invite: getInvite(user.id), ttlDays: INVITE_TTL_DAYS };
+});
+
+/** 生成 / 重新生成自己的邀请码，旧的未使用邀请码随之作废 */
+app.post('/api/invites', async (request, reply) => {
+    const user = requireUser(request, reply);
+    if (!user) {
+        return;
+    }
+    const invite = createInvite({ id: user.id, username: user.username });
+    return { invite, ttlDays: INVITE_TTL_DAYS };
 });
 
 /* ------------------------------- 数据 ------------------------------- */

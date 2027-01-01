@@ -2754,7 +2754,7 @@ body {
     padding: 18px 20px 20px;
 }
 
-/* 视觉顺序：专注设置 | 数据概览 → AI 助手（整行）→ 关于（整行） */
+/* 视觉顺序：通用设置 | 数据概览 → AI 助手（整行）→ 邀请注册 | 关于 */
 .settings-grid > .panel:nth-child(1) {
     order: 1;
 }
@@ -2768,9 +2768,12 @@ body {
     grid-column: 1 / -1;
 }
 
-.settings-grid > .panel.panel-about {
+.settings-grid > .panel.panel-invite {
     order: 4;
-    grid-column: 1 / -1;
+}
+
+.settings-grid > .panel.panel-about {
+    order: 5;
 }
 
 .setting-row {
@@ -3174,6 +3177,53 @@ body {
 
 .theme-seg .seg-btn {
     padding: 5px 12px;
+}
+
+/* ==========================================================================
+   设置 · 邀请注册
+   ========================================================================== */
+
+.invite-code-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 2px 0 10px;
+}
+
+.invite-code {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px dashed rgba(75, 123, 245, 0.45);
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--brand);
+    font-family: 'Consolas', 'Cascadia Mono', ui-monospace, monospace;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-align: center;
+    user-select: all;
+}
+
+.invite-code.dim {
+    opacity: 0.5;
+    border-style: solid;
+    text-decoration: line-through;
+}
+
+.invite-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+}
+
+:root[data-theme='dark'] .invite-code {
+    border-color: rgba(110, 168, 255, 0.4);
+    background: rgba(110, 168, 255, 0.12);
+    color: #dbe7ff;
 }
 
 /* ==========================================================================

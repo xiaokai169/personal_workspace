@@ -7,6 +7,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { compareSync, hashSync } from 'bcryptjs';
 import { config } from './config.js';
+import { checkInvite, consumeInvite } from './invites.js';
 import { readJson, writeJson } from './storage.js';
 
 export interface User {
@@ -85,9 +86,10 @@ export function register(username: string, password: string, inviteCode: string)
     if (password.length < PASSWORD_MIN) {
         return { ok: false, error: `密码至少 ${PASSWORD_MIN} 位`, status: 400 };
     }
-    // 服务端配置了邀请码就必须匹配，防止陌生人注册
-    if (config.registerCode && inviteCode.trim() !== config.registerCode) {
-        return { ok: false, error: '邀请码不正确', status: 403 };
+    // 邀请码校验：可以是全局固定邀请码（REGISTER_CODE），也可以是已登录用户生成的 7 天有效个人邀请码
+    const invite = checkInvite(inviteCode);
+    if (!invite.ok) {
+        return { ok: false, error: invite.error, status: invite.status };
     }
 
     const users = loadUsers();
@@ -103,6 +105,11 @@ export function register(username: string, password: string, inviteCode: string)
     };
     users.push(user);
     saveUsers(users);
+
+    // 命中的是用户邀请码时标记为已使用（一次性，注册成功后立即失效）
+    if (invite.record) {
+        consumeInvite(invite.record.code, user.username);
+    }
 
     return { ok: true, token: createSession(user.id), user: { id: user.id, username: user.username } };
 }
