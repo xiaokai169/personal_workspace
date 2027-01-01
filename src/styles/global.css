@@ -1,37 +1,46 @@
 /* ==========================================================================
    个人工作台 全局样式
-   浅色仪表盘风：深蓝侧边栏 + 白色圆角卡片 + emoji 图标
+   极光玻璃风：极光渐变底 + 深靛蓝侧边栏 + 半透明毛玻璃卡片 + 彩色图标块
    所有颜色走 CSS 变量，换皮只改 :root
    ========================================================================== */
 
 :root {
     /* 背景与文字 */
-    --bg: #eef2f7;
-    --card: #ffffff;
-    --card-alt: #f5f8fc;
-    --border: #e3e9f2;
-    --border-strong: #cfdaea;
-    --text: #1c2b3a;
-    --text-dim: #5b6b7f;
-    --text-faint: #93a1b3;
+    --bg: #eaf0fd;
+    --card: rgba(255, 255, 255, 0.78);
+    --card-alt: rgba(255, 255, 255, 0.55);
+    --border: rgba(255, 255, 255, 0.9);
+    --border-strong: #d6e0f5;
+    --glass-edge: rgba(255, 255, 255, 0.92);
+    --hair: rgba(190, 205, 235, 0.55);
+    --text: #1e2a44;
+    --text-dim: #5f6f8e;
+    --text-faint: #94a2bc;
 
     /* 品牌色 */
-    --brand: #14375f;
-    --brand-2: #1d4e86;
-    --accent: #2563ab;
-    --accent-soft: #e8f0fa;
-    --green: #22a06b;
-    --green-soft: #e6f7ee;
-    --amber: #d99a2b;
-    --red: #e0574b;
-    --red-soft: #fdecea;
+    --brand: #2a3c86;
+    --brand-2: #35499c;
+    --accent: #4b7bf5;
+    --accent-soft: #e8efff;
+    --violet: #8b6cf6;
+    --violet-soft: #efeaff;
+    --pink: #ef6fa8;
+    --pink-soft: #ffe9f3;
+    --teal: #23b39a;
+    --teal-soft: #e0f7f1;
+    --green: #16a37c;
+    --green-soft: #e2f7f0;
+    --amber: #e5a11f;
+    --amber-soft: #fdf1dd;
+    --red: #ea5a6e;
+    --red-soft: #ffe9ec;
 
     /* 圆角与阴影 */
-    --radius: 16px;
-    --radius-sm: 10px;
+    --radius: 18px;
+    --radius-sm: 12px;
     --radius-pill: 999px;
-    --shadow: 0 2px 10px rgba(20, 55, 95, 0.06);
-    --shadow-hover: 0 6px 18px rgba(20, 55, 95, 0.12);
+    --shadow: 0 10px 28px rgba(74, 99, 170, 0.10);
+    --shadow-hover: 0 16px 36px rgba(74, 99, 170, 0.16);
 }
 
 * {
@@ -46,7 +55,16 @@ body,
 }
 
 body {
-    background: var(--bg);
+    background-color: var(--bg);
+    /* 极光渐变底：几团柔光叠在浅色基底上，固定在窗口不随内容滚动 */
+    background-image:
+        radial-gradient(900px 520px at 8% -8%, rgba(150, 190, 255, 0.75), transparent 62%),
+        radial-gradient(760px 480px at 94% 2%, rgba(255, 196, 224, 0.62), transparent 60%),
+        radial-gradient(820px 560px at 80% 98%, rgba(196, 184, 255, 0.6), transparent 62%),
+        radial-gradient(720px 460px at 26% 108%, rgba(170, 232, 245, 0.55), transparent 60%),
+        linear-gradient(160deg, #eef4ff 0%, #f4efff 50%, #eaf4ff 100%);
+    background-attachment: fixed;
+    background-size: cover;
     color: var(--text);
     font-family: 'Microsoft YaHei', 'Segoe UI', system-ui, -apple-system, sans-serif;
     font-size: 13.5px;
@@ -88,31 +106,34 @@ body {
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
-    background: linear-gradient(180deg, #17395f 0%, #12304f 55%, #0d2740 100%);
-    color: #c3d6ea;
+    background:
+        radial-gradient(320px 200px at 50% -4%, rgba(122, 150, 255, 0.30), transparent 70%),
+        linear-gradient(180deg, #1b2750 0%, #1f2e60 46%, #253a75 100%);
+    color: #b8c6e6;
     padding: 18px 0 12px;
+    box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.06);
 }
 
 .sidebar-brand {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
-    padding: 0 14px 18px;
+    gap: 9px;
+    padding: 0 14px 16px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     margin-bottom: 14px;
 }
 
 .brand-logo {
-    width: 62px;
-    height: 62px;
-    border-radius: 50%;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 28px;
-    background: radial-gradient(circle at 32% 28%, #ffe9b0, #ffb84d 72%);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+    font-size: 22px;
+    background: linear-gradient(145deg, #6aa8ff 0%, #7c6bf5 55%, #b06cf0 100%);
+    box-shadow: 0 10px 22px rgba(86, 108, 246, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .brand-title {
@@ -144,9 +165,9 @@ body {
     width: 100%;
     padding: 10px 12px;
     border: none;
-    border-radius: 10px;
+    border-radius: 12px;
     background: transparent;
-    color: #bed3e8;
+    color: #b6c5e6;
     font-size: 13.5px;
     font-family: inherit;
     text-align: left;
@@ -160,10 +181,10 @@ body {
 }
 
 .nav-item.active {
-    background: #ffffff;
-    color: var(--brand);
+    background: linear-gradient(180deg, #ffffff 0%, #f2f6ff 100%);
+    color: #2f4bd0;
     font-weight: 700;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 10px 22px rgba(6, 16, 52, 0.35);
 }
 
 .nav-emoji {
@@ -2044,7 +2065,7 @@ body {
     color: #ffffff;
 }
 
-/* 顶栏：离线标记与下载按钮 */
+/* 顶栏：离线标记、新版本提醒与下载按钮 */
 .offline-badge {
     padding: 2px 10px;
     border-radius: var(--radius-pill);
@@ -2052,6 +2073,28 @@ body {
     color: var(--red);
     font-size: 11.5px;
     font-weight: 600;
+}
+
+/* 发现新版本时的顶栏提醒，点击跳转 Release 页 */
+.update-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 11px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--green-soft);
+    color: var(--green);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: filter 0.15s;
+}
+
+.update-badge:hover {
+    filter: brightness(0.96);
 }
 
 .download-btn {
@@ -2353,4 +2396,460 @@ body {
 .kb-ai-source:hover {
     background: #f2f7fd;
     border-color: var(--accent);
+}
+
+/* ==========================================================================
+   极光玻璃皮肤
+   覆盖上方的默认皮肤：卡片材质、图标块、按钮、标签、设置页布局
+   只改视觉属性（颜色/圆角/阴影/毛玻璃），不动布局骨架，避免影响手机端媒体查询
+   ========================================================================== */
+
+/* ---------- 1. 卡片统一毛玻璃材质 ---------- */
+.panel,
+.stat-card,
+.search-bar,
+.form-card,
+.list-card,
+.note-card,
+.notes-main,
+.focus-panel,
+.stat-mini,
+.shortcut-tile,
+.auth-card,
+.modal,
+.quick-item,
+.kb-ai-answer,
+.kb-ai-source {
+    background: var(--card);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid var(--glass-edge);
+    box-shadow: var(--shadow);
+}
+
+/* 虚线边框的快捷入口保留虚线 */
+.quick-add {
+    border-style: dashed;
+    border-color: var(--border-strong);
+}
+
+.note-card {
+    border-radius: 14px;
+}
+
+.note-card.active {
+    background: linear-gradient(180deg, #eef4ff 0%, #e9efff 100%);
+    border-color: rgba(75, 123, 245, 0.45);
+}
+
+.quick-item {
+    border-radius: 14px;
+}
+
+.quick-item:hover {
+    background: rgba(255, 255, 255, 0.86);
+    border-color: rgba(75, 123, 245, 0.45);
+}
+
+.quick-icon {
+    background: rgba(232, 239, 255, 0.92);
+    border-radius: 11px;
+    box-shadow: none;
+}
+
+.shortcut-tile:hover {
+    border-color: rgba(75, 123, 245, 0.45);
+}
+
+.shortcut-tile-icon {
+    background: linear-gradient(135deg, #e8efff 0%, #efeaff 100%);
+    border-radius: 12px;
+}
+
+/* ---------- 2. 面板标题与统计卡的彩色图标块 ---------- */
+.panel-title .emoji {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #e8efff 0%, #efeaff 100%);
+    font-size: 15px;
+}
+
+.stat-icon {
+    border-radius: 13px;
+    background: var(--accent-soft);
+}
+
+.stat-icon.amber {
+    background: var(--amber-soft);
+}
+
+.stat-icon.green {
+    background: var(--green-soft);
+}
+
+/* 第四张卡（本周完成率）用紫色图标块，凑齐彩色节奏 */
+.stat-card:nth-child(4) .stat-icon {
+    background: var(--violet-soft);
+}
+
+/* ---------- 3. 文字与数据的配色 ---------- */
+.page-title {
+    color: #1a2540;
+    letter-spacing: 0;
+}
+
+.panel-title {
+    color: #1d2a4a;
+}
+
+.stat-value,
+.donut-value,
+.progress-value,
+.legend-value,
+.stat-mini-value,
+.section-label,
+.schedule-time,
+.focus-time {
+    color: #1a2540;
+}
+
+.focus-ring-bar {
+    stroke: var(--accent);
+}
+
+.focus-ring-track {
+    stroke: #e2eafb;
+}
+
+.schedule-dot {
+    background: var(--accent);
+}
+
+/* ---------- 4. 进度条 / 柱状图 ---------- */
+.progress-track {
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(186, 202, 234, 0.42);
+}
+
+.progress-fill {
+    border-radius: 999px;
+    background: linear-gradient(90deg, #5b8dff 0%, #8b6cf6 100%);
+}
+
+.bar-fill {
+    background: #dbe4f7;
+    border-radius: 6px 6px 2px 2px;
+}
+
+.bar-fill.has-value {
+    background: linear-gradient(180deg, #7aa2ff 0%, #5b6ff5 100%);
+}
+
+.recent-row {
+    background: rgba(255, 255, 255, 0.55);
+}
+
+/* ---------- 5. 按钮 ---------- */
+.btn {
+    border-radius: 12px;
+    border-color: var(--border-strong);
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 2px 8px rgba(74, 99, 170, 0.06);
+}
+
+.btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 6px 16px rgba(75, 123, 245, 0.16);
+}
+
+.btn.primary {
+    background: linear-gradient(135deg, #5b8dff 0%, #6d6bf5 58%, #8b6cf6 100%);
+    border-color: transparent;
+    color: #ffffff;
+    box-shadow: 0 8px 18px rgba(96, 116, 246, 0.32);
+}
+
+.btn.primary:hover {
+    background: linear-gradient(135deg, #4f83ff 0%, #6260f2 58%, #7f60f2 100%);
+    border-color: transparent;
+    color: #ffffff;
+}
+
+/* ---------- 6. 输入框与弹层 ---------- */
+.input,
+.select,
+.textarea {
+    background: rgba(255, 255, 255, 0.92);
+    border-color: #dbe4f7;
+    border-radius: 12px;
+}
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(75, 123, 245, 0.14);
+}
+
+.modal-mask {
+    background: rgba(22, 34, 72, 0.32);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+}
+
+.modal {
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.94);
+}
+
+.toast {
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid var(--glass-edge);
+    border-radius: 14px;
+    box-shadow: var(--shadow-hover);
+}
+
+/* ---------- 7. 优先级标签 / 状态标签 / 筛选按钮 ---------- */
+.pill {
+    border-radius: 8px;
+    background: var(--red-soft);
+    color: #dd4159;
+}
+
+.pill.mid {
+    background: var(--amber-soft);
+    color: #bd7a12;
+}
+
+.pill.low {
+    background: #edf1f9;
+    color: #7b89a6;
+}
+
+.tag {
+    border-radius: 8px;
+    background: var(--accent-soft);
+    color: #3f66d8;
+}
+
+.tag.ok {
+    background: var(--green-soft);
+    color: #0e8a68;
+}
+
+.tag.warn {
+    background: var(--red-soft);
+    color: #dd4159;
+}
+
+.filter-chip {
+    background: rgba(255, 255, 255, 0.88);
+    border-color: #dbe4f7;
+    box-shadow: 0 2px 8px rgba(74, 99, 170, 0.05);
+}
+
+.filter-chip.active {
+    background: var(--accent-soft);
+    border-color: rgba(75, 123, 245, 0.5);
+    color: #3f66d8;
+}
+
+.range-btn {
+    background: rgba(255, 255, 255, 0.88);
+    border-color: #dbe4f7;
+}
+
+.range-btn.active {
+    background: linear-gradient(135deg, #5b8dff 0%, #6d6bf5 100%);
+    border-color: transparent;
+    box-shadow: 0 6px 14px rgba(96, 116, 246, 0.28);
+}
+
+.tagline {
+    background: var(--green-soft);
+    color: #0e8a68;
+}
+
+.tagline-note {
+    background: rgba(255, 255, 255, 0.8);
+    border-color: var(--glass-edge);
+}
+
+/* ---------- 8. 顶栏与侧栏底部 ---------- */
+.topbar-brand {
+    color: #1a2540;
+}
+
+.topbar-bar {
+    background: linear-gradient(180deg, #6aa8ff 0%, #4b6bf5 100%);
+}
+
+.topbar-bar.short {
+    background: linear-gradient(180deg, #f08bb8 0%, #e26fa3 100%);
+}
+
+.topbar-right {
+    color: var(--text-dim);
+}
+
+.topbar-bell {
+    opacity: 0.75;
+}
+
+.download-btn {
+    background: linear-gradient(135deg, #5b8dff 0%, #6d6bf5 100%);
+    box-shadow: 0 8px 18px rgba(96, 116, 246, 0.28);
+}
+
+.download-btn:hover {
+    background: linear-gradient(135deg, #4f83ff 0%, #6260f2 100%);
+}
+
+.sidebar-user {
+    color: #c3d2f0;
+}
+
+.sidebar-logout {
+    border-color: rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #d6e2fb;
+}
+
+/* ---------- 9. 行分隔线弱化 ---------- */
+.todo-line,
+.schedule-line,
+.goal-line,
+.list-row {
+    border-bottom-color: var(--hair);
+}
+
+.list-row:hover {
+    background: rgba(255, 255, 255, 0.45);
+}
+
+.kb-folders {
+    border-bottom-color: var(--hair);
+}
+
+/* ---------- 10. 登录页 ---------- */
+.auth-page {
+    /* 透出 body 的极光渐变底 */
+    background: transparent;
+}
+
+.auth-logo {
+    border-radius: 16px;
+    background: linear-gradient(145deg, #6aa8ff 0%, #7c6bf5 55%, #b06cf0 100%);
+    box-shadow: 0 10px 22px rgba(86, 108, 246, 0.4);
+}
+
+.auth-title {
+    color: #1a2540;
+}
+
+/* ---------- 11. 设置页布局：两列成对 + AI 助手通栏 ---------- */
+.settings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+}
+
+.settings-grid .panel {
+    padding: 18px 20px 20px;
+}
+
+/* 视觉顺序：专注设置 | 数据概览 → AI 助手（整行）→ 数据存放 | 关于 */
+.settings-grid > .panel:nth-child(1) {
+    order: 1;
+}
+
+.settings-grid > .panel:nth-child(3) {
+    order: 2;
+}
+
+.settings-grid > .panel.panel-ai {
+    order: 3;
+    grid-column: 1 / -1;
+}
+
+.settings-grid > .panel:nth-child(4) {
+    order: 4;
+}
+
+.settings-grid > .panel:nth-child(5) {
+    order: 5;
+}
+
+.setting-row {
+    gap: 20px;
+    padding: 13px 0;
+    border-bottom: 1px dashed var(--hair);
+}
+
+/* 左侧文案自适应占满剩余宽度，右侧控件保持自身宽度，长输入框不再挤压标签 */
+.setting-row > div:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.setting-label {
+    color: #1d2a4a;
+    font-weight: 600;
+}
+
+.setting-hint {
+    color: var(--text-faint);
+}
+
+.setting-control {
+    flex: 0 0 auto;
+}
+
+/* AI 助手是整行卡片，配置项输入框给足宽度 */
+.panel-ai .setting-control .input.wide {
+    width: 420px;
+    text-align: left;
+}
+
+.panel-ai .setting-control .input,
+.panel-ai .setting-control select.input {
+    min-width: 160px;
+    text-align: left;
+}
+
+@media (max-width: 1020px) {
+    .settings-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .settings-grid > .panel.panel-ai {
+        grid-column: auto;
+    }
+
+    .panel-ai .setting-control .input.wide {
+        width: 320px;
+    }
+}
+
+@media (max-width: 820px) {
+    .setting-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .setting-control {
+        justify-content: flex-start;
+    }
+
+    .panel-ai .setting-control .input.wide {
+        width: 100%;
+    }
 }

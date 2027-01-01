@@ -174,3 +174,70 @@ export function desktopDownloadUrl(): string {
     const version = __APP_VERSION__;
     return `https://github.com/${GITHUB_REPO}/releases/download/v${version}/PersonalWorkbench_${version}_x64-setup.exe`;
 }
+
+/* --------------------------- 版本更新检查 --------------------------- */
+
+export interface LatestRelease {
+    /** 最新版本号（不带 v 前缀） */
+    version: string;
+    /** Release 页面地址 */
+    pageUrl: string;
+    /** 安装包直链，取不到时回落到页面地址 */
+    downloadUrl: string;
+}
+
+/** 语义化比较版本号：a 大于 b 返回 1，相等返回 0，小于返回 -1 */
+function compareVersion(a: string, b: string): number {
+    const left = a.split('.').map((part) => Number(part) || 0);
+    const right = b.split('.').map((part) => Number(part) || 0);
+    const length = Math.max(left.length, right.length);
+    for (let index = 0; index < length; index += 1) {
+        const x = left[index] ?? 0;
+        const y = right[index] ?? 0;
+        if (x !== y) {
+            return x > y ? 1 : -1;
+        }
+    }
+    return 0;
+}
+
+/** 精确版本号（一般用 compareVersion 就够了） */
+export function isNewerVersion(latest: string, current: string = __APP_VERSION__): boolean {
+    return compareVersion(latest, current) > 0;
+}
+
+/** 当前应用版本号 */
+export function currentVersion(): string {
+    return __APP_VERSION__;
+}
+
+/**
+ * 查询 GitHub 上最新的 Release
+ * 断网、被限流或接口异常时返回 null，静默失败，不打扰用户
+ */
+export async function fetchLatestRelease(): Promise<LatestRelease | null> {
+    try {
+        const response = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
+            headers: { Accept: 'application/vnd.github+json' },
+        });
+        if (!response.ok) {
+            return null;
+        }
+        const payload = (await response.json()) as {
+            tag_name?: string;
+            html_url?: string;
+            assets?: Array<{ browser_download_url?: string }>;
+        };
+        const version = String(payload.tag_name ?? '').replace(/^v/i, '');
+        if (!version) {
+            return null;
+        }
+        return {
+            version,
+            pageUrl: payload.html_url ?? '',
+            downloadUrl: payload.assets?.[0]?.browser_download_url ?? payload.html_url ?? '',
+        };
+    } catch {
+        return null;
+    }
+}

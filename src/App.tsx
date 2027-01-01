@@ -6,7 +6,8 @@
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useEffect, useState } from 'react';
-import { desktopDownloadUrl, isTauri } from './api/remote';
+import { desktopDownloadUrl, fetchLatestRelease, isNewerVersion, isTauri, type LatestRelease } from './api/remote';
+import { openTarget } from './api/store';
 import { LoginPage } from './components/LoginPage';
 import { ServerSetupPage } from './components/ServerSetupPage';
 import { ToastLayer } from './components/ToastLayer';
@@ -36,6 +37,7 @@ export default function App() {
 
     const [page, setPage] = useState<PageKey>(readPageFromHash);
     const [todayText, setTodayText] = useState(() => formatTodayCn(new Date()));
+    const [updateInfo, setUpdateInfo] = useState<LatestRelease | null>(null);
 
     // 检查登录态
     useEffect(() => {
@@ -86,6 +88,25 @@ export default function App() {
         };
     }, []);
 
+    // 桌面端：启动后延迟查一次 GitHub 最新版本，有新版本在顶栏提醒
+    useEffect(() => {
+        if (!isTauri()) {
+            return;
+        }
+        let cancelled = false;
+        const timer = window.setTimeout(() => {
+            void fetchLatestRelease().then((latest) => {
+                if (!cancelled && latest && isNewerVersion(latest.version)) {
+                    setUpdateInfo(latest);
+                }
+            });
+        }, 2500);
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timer);
+        };
+    }, []);
+
     if (!sessionReady) {
         return <div className="app-loading">正在检查登录状态…</div>;
     }
@@ -121,11 +142,7 @@ export default function App() {
             <aside className="sidebar">
                 <div className="sidebar-brand">
                     <div className="brand-logo">✨</div>
-                    <div className="brand-title">
-                        我的
-                        <br />
-                        个人工作台
-                    </div>
+                    <div className="brand-title">个人工作台</div>
                 </div>
 
                 <nav className="sidebar-nav">
@@ -163,6 +180,19 @@ export default function App() {
                     </div>
                     <div className="topbar-right">
                         {!online ? <span className="offline-badge">离线</span> : null}
+                        {updateInfo ? (
+                            <button
+                                className="update-badge"
+                                title={`发现新版本 v${updateInfo.version}，点击查看更新说明`}
+                                onClick={() => {
+                                    if (updateInfo.pageUrl) {
+                                        void openTarget('url', updateInfo.pageUrl);
+                                    }
+                                }}
+                            >
+                                ⬆ 新版本 v{updateInfo.version}
+                            </button>
+                        ) : null}
                         {!isTauri() ? (
                             <a
                                 className="download-btn"

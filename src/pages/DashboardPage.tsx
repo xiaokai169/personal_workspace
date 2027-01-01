@@ -18,7 +18,7 @@ const RANGE_LIST: Array<{ key: RangeKey; label: string }> = [
 ];
 
 /** 环形图配色 */
-const DONUT_COLORS = ['#14375f', '#2563ab', '#3f9c6d', '#d99a2b', '#7b5cd6', '#e0574b', '#5b8cc4'];
+const DONUT_COLORS = ['#5b8dff', '#7c6cf5', '#f06fa8', '#f2b04a', '#23b39a', '#ef6670', '#35a9e0'];
 
 const DONUT_RADIUS = 54;
 const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
@@ -543,7 +543,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                                                     cy="66"
                                                     r={DONUT_RADIUS}
                                                     fill="none"
-                                                    stroke="#eef3f9"
+                                                    stroke="#e6edfb"
                                                     strokeWidth="15"
                                                 />
                                                 <circle
@@ -551,7 +551,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                                                     cy="66"
                                                     r={DONUT_RADIUS}
                                                     fill="none"
-                                                    stroke="#14375f"
+                                                    stroke="#5b8dff"
                                                     strokeWidth="15"
                                                     strokeLinecap="round"
                                                     strokeDasharray={DONUT_CIRCUMFERENCE}
@@ -616,7 +616,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                                                     cy="66"
                                                     r={DONUT_RADIUS}
                                                     fill="none"
-                                                    stroke="#eef3f9"
+                                                    stroke="#e6edfb"
                                                     strokeWidth="15"
                                                 />
                                                 {donutSegments.map((segment, index) => (

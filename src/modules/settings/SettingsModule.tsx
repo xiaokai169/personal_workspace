@@ -3,7 +3,15 @@
  * 番茄钟默认时长、AI 助手配置、数据概览
  */
 import { useEffect, useState } from 'react';
-import { ApiFailure, apiAiChat } from '../../api/remote';
+import {
+    ApiFailure,
+    apiAiChat,
+    currentVersion,
+    fetchLatestRelease,
+    isNewerVersion,
+    isTauri,
+} from '../../api/remote';
+import { openTarget } from '../../api/store';
 import { flushPending, useWorkbench } from '../../store/useWorkbench';
 import { toast } from '../../store/useToast';
 import { AI_PROVIDER_PRESETS, type AiConfig } from '../../types';
@@ -91,6 +99,37 @@ export function SettingsModule() {
         }
     };
 
+    /* ------------------------------ 版本更新 ------------------------------ */
+
+    const [checkingUpdate, setCheckingUpdate] = useState(false);
+
+    /** 手动检查更新：有新版本就提示并打开 Release 页，否则提示已是最新 */
+    const handleCheckUpdate = async () => {
+        if (checkingUpdate) {
+            return;
+        }
+        setCheckingUpdate(true);
+        try {
+            const latest = await fetchLatestRelease();
+            if (!latest) {
+                toast('检查更新失败，请检查网络后重试', 'error');
+                return;
+            }
+            if (!isNewerVersion(latest.version)) {
+                toast(`当前已是最新版本 v${currentVersion()}`, 'info');
+                return;
+            }
+            toast(`发现新版本 v${latest.version}，正在打开下载页`, 'info');
+            if (latest.pageUrl) {
+                await openTarget('url', latest.pageUrl);
+            }
+        } catch {
+            toast('检查更新失败，请检查网络后重试', 'error');
+        } finally {
+            setCheckingUpdate(false);
+        }
+    };
+
     const totalFocusMinutes = focus.sessions.reduce((sum, session) => sum + session.durationMin, 0);
 
     return (
@@ -152,7 +191,7 @@ export function SettingsModule() {
                 </div>
 
                 {/* AI 助手 */}
-                <div className="panel">
+                <div className="panel panel-ai">
                     <div className="panel-head">
                         <div className="panel-title">
                             <span className="emoji">🤖</span>
@@ -343,9 +382,26 @@ export function SettingsModule() {
                     <div className="setting-row">
                         <div className="setting-label">应用</div>
                         <div className="setting-control">
-                            <span className="tag">个人工作台 v0.1.0</span>
+                            <span className="tag">个人工作台 v{currentVersion()}</span>
                         </div>
                     </div>
+                    {isTauri() ? (
+                        <div className="setting-row">
+                            <div>
+                                <div className="setting-label">版本更新</div>
+                                <div className="setting-hint">桌面端启动时也会自动检查一次</div>
+                            </div>
+                            <div className="setting-control">
+                                <button
+                                    className="btn ghost sm"
+                                    disabled={checkingUpdate}
+                                    onClick={() => void handleCheckUpdate()}
+                                >
+                                    {checkingUpdate ? '检查中…' : '检查更新'}
+                                </button>
+                            </div>
+                        </div>
+                    ) : null}
                     <div className="setting-row">
                         <div className="setting-label">使用方式</div>
                         <div className="setting-control">
