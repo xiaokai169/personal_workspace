@@ -1,0 +1,206 @@
+/**
+ * 应用外壳
+ * 三种端共用：手机浏览器（网页版）、电脑浏览器（网页版）、桌面客户端
+ * 流程：检查登录态 → 需要的话配服务器地址 → 登录页 → 主界面
+ */
+import { listen } from '@tauri-apps/api/event';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import { useEffect, useState } from 'react';
+import { apiFetchDownloads, downloadUrl, isTauri, type DownloadFile } from './api/remote';
+import { LoginPage } from './components/LoginPage';
+import { ServerSetupPage } from './components/ServerSetupPage';
+import { ToastLayer } from './components/ToastLayer';
+import { FocusModule } from './modules/focus/FocusModule';
+import { GoalsModule } from './modules/goals/GoalsModule';
+import { NotesModule } from './modules/notes/NotesModule';
+import { SchedulesModule } from './modules/schedules/SchedulesModule';
+import { SettingsModule } from './modules/settings/SettingsModule';
+import { ShortcutsModule } from './modules/shortcuts/ShortcutsModule';
+import { TodoModule } from './modules/todo/TodoModule';
+import { NAV_ITEMS, formatTodayCn, readPageFromHash, type PageKey } from './navigation';
+import { DashboardPage } from './pages/DashboardPage';
+import { flushPending, resetWorkbench, useWorkbench } from './store/useWorkbench';
+import { useSession } from './store/useSession';
+
+export default function App() {
+    const sessionReady = useSession((state) => state.ready);
+    const sessionUser = useSession((state) => state.user);
+    const needServer = useSession((state) => state.needServer);
+    const online = useSession((state) => state.online);
+    const initSession = useSession((state) => state.init);
+    const logout = useSession((state) => state.logout);
+
+    const dataReady = useWorkbench((state) => state.ready);
+    const bootstrap = useWorkbench((state) => state.bootstrap);
+    const tasks = useWorkbench((state) => state.tasks);
+
+    const [page, setPage] = useState<PageKey>(readPageFromHash);
+    const [todayText, setTodayText] = useState(() => formatTodayCn(new Date()));
+    const [downloads, setDownloads] = useState<DownloadFile[]>([]);
+
+    // 检查登录态
+    useEffect(() => {
+        void initSession();
+    }, [initSession]);
+
+    // 登录用户变化（含切换账号、退出）：清空内存数据后重新加载
+    useEffect(() => {
+        resetWorkbench();
+        if (sessionUser) {
+            void bootstrap();
+        }
+        // 只在用户 id 变化时触发
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [sessionUser?.id]);
+
+    // 页面写回 hash，重启后回到上次所在页
+    useEffect(() => {
+        if (window.location.hash.replace(/^#/, '') !== page) {
+            window.location.hash = page;
+        }
+    }, [page]);
+
+    // 每分钟刷新日期文案
+    useEffect(() => {
+        const timer = window.setInterval(() => {
+            setTodayText(formatTodayCn(new Date()));
+        }, 60000);
+        return () => {
+            window.clearInterval(timer);
+        };
+    }, []);
+
+    // 关窗前兜底同步：桌面端由 Rust 拦截关闭事件后通知这里
+    useEffect(() => {
+        if (!isTauri()) {
+            return;
+        }
+        const unlisten = listen('app://close-requested', async () => {
+            try {
+                await flushPending();
+            } finally {
+                await getCurrentWindow().destroy();
+            }
+        });
+        return () => {
+            void unlisten.then((dispose) => dispose());
+        };
+    }, []);
+
+    // 网页版拉取桌面端安装包列表，用于顶栏的下载入口
+    useEffect(() => {
+        if (isTauri()) {
+            return;
+        }
+        void apiFetchDownloads().then(setDownloads);
+    }, []);
+
+    if (!sessionReady) {
+        return <div className="app-loading">正在检查登录状态…</div>;
+    }
+
+    // 桌面端首次使用：先填服务器地址
+    if (needServer) {
+        return (
+            <>
+                <ServerSetupPage />
+                <ToastLayer />
+            </>
+        );
+    }
+
+    // 未登录：登录 / 注册
+    if (!sessionUser) {
+        return (
+            <>
+                <LoginPage />
+                <ToastLayer />
+            </>
+        );
+    }
+
+    if (!dataReady) {
+        return <div className="app-loading">正在加载数据…</div>;
+    }
+
+    const openTaskCount = tasks.filter((task) => !task.done).length;
+    const latestDownload = downloads[0] ?? null;
+
+    return (
+        <div className="app-root">
+            <aside className="sidebar">
+                <div className="sidebar-brand">
+                    <div className="brand-logo">✨</div>
+                    <div className="brand-title">
+                        我的
+                        <br />
+                        个人工作台
+                    </div>
+                </div>
+
+                <nav className="sidebar-nav">
+                    {NAV_ITEMS.map((item) => (
+                        <button
+                            key={item.key}
+                            className={`nav-item ${page === item.key ? 'active' : ''}`}
+                            onClick={() => setPage(item.key)}
+                        >
+                            <span className="nav-emoji">{item.emoji}</span>
+                            <span>{item.label}</span>
+                            {item.key === 'tasks' && openTaskCount > 0 ? (
+                                <span className="nav-badge">{openTaskCount}</span>
+                            ) : null}
+                        </button>
+                    ))}
+                </nav>
+
+                <div className="sidebar-footer">
+                    <div className="sidebar-user" title={`当前登录：${sessionUser.username}`}>
+                        👤 {sessionUser.username}
+                    </div>
+                    <button className="sidebar-logout" onClick={() => void logout()}>
+                        退出登录
+                    </button>
+                </div>
+            </aside>
+
+            <div className="main-wrap">
+                <header className="topbar">
+                    <div className="topbar-brand">
+                        <span className="topbar-bar" />
+                        <span className="topbar-bar short" />
+                        <span>WorkBuddy</span>
+                    </div>
+                    <div className="topbar-right">
+                        {!online ? <span className="offline-badge">离线</span> : null}
+                        {!isTauri() && latestDownload ? (
+                            <a
+                                className="download-btn"
+                                href={downloadUrl(latestDownload.name)}
+                                download
+                                title={`下载 ${latestDownload.name}`}
+                            >
+                                ⬇ 下载桌面端
+                            </a>
+                        ) : null}
+                        <span className="topbar-bell">🔔</span>
+                        <span className="topbar-date">{todayText}</span>
+                    </div>
+                </header>
+
+                <main className="content">
+                    {page === 'dashboard' ? <DashboardPage onNavigate={setPage} /> : null}
+                    {page === 'tasks' ? <TodoModule /> : null}
+                    {page === 'schedules' ? <SchedulesModule /> : null}
+                    {page === 'goals' ? <GoalsModule /> : null}
+                    {page === 'notes' ? <NotesModule /> : null}
+                    {page === 'focus' ? <FocusModule /> : null}
+                    {page === 'shortcuts' ? <ShortcutsModule /> : null}
+                    {page === 'settings' ? <SettingsModule /> : null}
+                </main>
+            </div>
+
+            <ToastLayer />
+        </div>
+    );
+}

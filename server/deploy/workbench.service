@@ -1,0 +1,20 @@
+[Unit]
+Description=Personal Workbench Server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/workbench/server
+EnvironmentFile=/opt/workbench/server/.env
+ExecStart=/usr/bin/node dist/index.js
+Restart=always
+RestartSec=3
+
+# 基础加固：不给提权、限制可写范围
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
