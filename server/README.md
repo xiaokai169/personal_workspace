@@ -132,7 +132,7 @@ sudo ufw allow 80,443/tcp
 |---|---|
 | **手机浏览器** | 直接打开同一个地址，登录同一个账号。界面会自动切成底部导航的手机布局 |
 | **电脑浏览器** | 同上。顶栏右上角有「⬇ 下载桌面端」按钮 |
-| **桌面客户端** | 运行安装包，首次启动会要求填**服务器地址**（填 `http://你的IP` 或 `https://你的IP`），然后登录同一账号 |
+| **桌面客户端** | 从 GitHub Release 下载安装包（网页右上角「⬇ 下载桌面端」），首次启动填**服务器地址**（`https://你的IP` 或 `http://你的IP`），然后登录同一账号 |
 
 **离线也能用**：任一端断网时继续读写本地缓存，顶栏会出现「离线」标记，联网后自动把改动推到服务器。
 
@@ -171,7 +171,7 @@ sudo ufw allow 80,443/tcp
 | 注册提示「邀请码不正确」 | `.env` 里的 `REGISTER_CODE` 与输入不一致；改完要 `systemctl restart workbench` |
 | 注册提示「这个用户名已经被占用」 | 换一个用户名 |
 | 忘记密码 | 在 `data/users.json` 里删掉该账号，重新注册；或另建账号 |
-| 网页版看不到「下载桌面端」 | `downloads/` 目录为空或没放 `.exe`；放进去后重启服务 |
+| 网页版「下载桌面端」点了没反应 | 按钮指向 GitHub Release，需已发布对应 tag 且附件名与版本号一致（见文末「发布新版本」） |
 | 桌面端提示「连不上服务器」 | 服务器用自签 HTTPS 时，桌面端需要忽略证书错误（v0.1.0 的安装包已内置 `--ignore-certificate-errors`）；或把 `/etc/nginx/ssl/workbench.crt` 装进系统「受信任的根证书颁发机构」 |
 | 改了代码怎么生效 | 后端：`cd /opt/workbench && git pull && cd server && npm run build && sudo systemctl restart workbench`；前端：本地 `pnpm build` 后重传 `dist/`；桌面端：重新打包后把 `.exe` 传进 `downloads/` |
 
@@ -191,3 +191,22 @@ sudo ufw allow 80,443/tcp
 | GET | `/api/downloads` | 否 | 安装包列表 |
 
 鉴权方式：请求头带 `Authorization: Bearer <token>`。
+
+---
+
+## 七、发布新版本
+
+网页上的「下载桌面端」按钮地址是前端构建时用 `package.json` 的 `version` 拼出来的：
+
+```
+https://github.com/xiaokai169/personal_workspace/releases/download/v{version}/PersonalWorkbench_{version}_x64-setup.exe
+```
+
+发一个新版本要做四件事：
+
+1. 把 `package.json` 与 `src-tauri/tauri.conf.json` 里的版本号改成同一个新值（例如 `0.2.0`）
+2. 本地打包：`pnpm tauri build`，产出 `src-tauri/target/release/bundle/nsis/PersonalWorkbench_0.2.0_x64-setup.exe`
+3. 在 GitHub 建 Release：tag 用 `v0.2.0`，把那个 `.exe` 作为附件上传（附件名不要改）
+4. 重新 `pnpm build` 并把 `dist/` 传到服务器，否则网页按钮仍指向旧版本的地址
+
+桌面端连自签 HTTPS 需要 `--ignore-certificate-errors`，这个参数已经写在 `src-tauri/tauri.conf.json` 里，重新打包会自动带上。

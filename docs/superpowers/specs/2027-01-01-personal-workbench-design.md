@@ -656,7 +656,7 @@ Rust 侧 `STORE_KINDS` 白名单由 5 项扩到 7 项（新增 `schedules` / `go
 | 证书 | `/etc/nginx/ssl/workbench.crt` / `.key`，自签 10 年，SAN 为 IP |
 | 注册邀请码 | `cd0c4835`（写在 `/opt/workbench/server/.env` 的 `REGISTER_CODE`，可改） |
 | 数据目录 | `/opt/workbench/server/data`（备份 `tar czf wb.tar.gz -C /opt/workbench/server data`） |
-| 前端与安装包 | `/opt/workbench/dist`、`/opt/workbench/downloads`，不在 git 里，需单独上传 |
+| 前端与安装包 | `/opt/workbench/dist` 不在 git 里需单独上传；**桌面端安装包发布在 GitHub Release（`v0.1.0`）**，网页按钮直接指向 `releases/download/v0.1.0/...exe`，服务器上的 `downloads/` 已不再使用 |
 
 **部署过程中踩到的坑**：
 
