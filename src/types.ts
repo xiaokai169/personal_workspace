@@ -122,7 +122,7 @@ export const AI_PROVIDER_PRESETS: AiProviderPreset[] = [
         id: 'deepseek',
         name: 'DeepSeek',
         baseUrl: 'https://api.deepseek.com/v1',
-        defaultModel: 'deepseek-chat',
+        defaultModel: 'deepseek-flash',
     },
     {
         id: 'qwen',
@@ -163,7 +163,7 @@ export const DEFAULT_AI_CONFIG: AiConfig = {
     provider: 'deepseek',
     baseUrl: 'https://api.deepseek.com/v1',
     apiKey: '',
-    model: 'deepseek-chat',
+    model: 'deepseek-flash',
     temperature: 0.3,
 };
 

@@ -263,12 +263,12 @@ export function SettingsModule() {
                     <div className="setting-row">
                         <div>
                             <div className="setting-label">模型</div>
-                            <div className="setting-hint">比如 deepseek-chat、qwen-plus、gpt-4o-mini</div>
+                            <div className="setting-hint">比如 deepseek-flash、qwen-plus、gpt-4o-mini</div>
                         </div>
                         <div className="setting-control">
                             <input
                                 className="input"
-                                placeholder="deepseek-chat"
+                                placeholder="deepseek-flash"
                                 value={modelInput}
                                 onChange={(event) => setModelInput(event.target.value)}
                                 onBlur={() => commitAi({ model: modelInput.trim() })}

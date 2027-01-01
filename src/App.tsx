@@ -176,7 +176,7 @@ export default function App() {
                     <div className="topbar-brand">
                         <span className="topbar-bar" />
                         <span className="topbar-bar short" />
-                        <span>WorkBuddy</span>
+                        <span>个人工作台</span>
                     </div>
                     <div className="topbar-right">
                         {!online ? <span className="offline-badge">离线</span> : null}
