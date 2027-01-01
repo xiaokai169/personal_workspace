@@ -3,11 +3,13 @@
  * 手机、电脑浏览器、桌面端共用
  */
 import { useState, type FormEvent } from 'react';
+import { getServerUrl, isTauri } from '../api/remote';
 import { useSession } from '../store/useSession';
 
 export function LoginPage() {
     const login = useSession((state) => state.login);
     const register = useSession((state) => state.register);
+    const clearServer = useSession((state) => state.clearServer);
 
     const [mode, setMode] = useState<'login' | 'register'>('login');
     const [username, setUsername] = useState('');
@@ -95,6 +97,17 @@ export function LoginPage() {
                 >
                     {mode === 'login' ? '还没有账号？去注册' : '已有账号？去登录'}
                 </button>
+
+                {isTauri() ? (
+                    <div className="auth-server">
+                        <span className="auth-server-url" title={getServerUrl()}>
+                            服务器：{getServerUrl() || '未设置'}
+                        </span>
+                        <button type="button" className="auth-server-edit" onClick={() => clearServer()}>
+                            修改
+                        </button>
+                    </div>
+                ) : null}
             </form>
         </div>
     );

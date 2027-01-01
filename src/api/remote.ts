@@ -27,6 +27,11 @@ export function setServerUrl(url: string): void {
     localStorage.setItem(SERVER_KEY, url.trim().replace(/\/+$/, ''));
 }
 
+/** 清掉已保存的服务器地址，用于重新配置 */
+export function clearServerUrl(): void {
+    localStorage.removeItem(SERVER_KEY);
+}
+
 export function getToken(): string {
     return localStorage.getItem(TOKEN_KEY) ?? '';
 }

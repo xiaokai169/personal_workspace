@@ -1983,6 +1983,39 @@ body {
     color: var(--text-faint);
 }
 
+/* 桌面端登录页底部的服务器地址与修改入口 */
+.auth-server {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    font-size: 11.5px;
+    color: var(--text-faint);
+}
+
+.auth-server-url {
+    max-width: 250px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.auth-server-edit {
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font-size: 11.5px;
+    font-family: inherit;
+    cursor: pointer;
+    padding: 2px 4px;
+}
+
+.auth-server-edit:hover {
+    text-decoration: underline;
+}
+
 /* 侧边栏底部用户区 */
 .sidebar-user {
     font-size: 12.5px;

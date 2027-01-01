@@ -10,6 +10,7 @@ import {
     apiLogout,
     apiMe,
     apiRegister,
+    clearServerUrl,
     clearToken,
     getServerUrl,
     getToken,
@@ -57,6 +58,8 @@ interface SessionState {
 
     init: () => Promise<void>;
     setServer: (url: string) => void;
+    /** 清掉已保存的服务器地址，回到配置页（桌面端更换服务器用） */
+    clearServer: () => void;
     login: (username: string, password: string) => Promise<string | null>;
     register: (username: string, password: string, inviteCode: string) => Promise<string | null>;
     logout: () => Promise<void>;
@@ -114,6 +117,11 @@ export const useSession = create<SessionState>((set, get) => ({
     setServer: (url: string) => {
         setServerUrl(url);
         set({ needServer: false });
+    },
+
+    clearServer: () => {
+        clearServerUrl();
+        set({ needServer: true });
     },
 
     login: async (username, password) => {
