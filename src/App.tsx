@@ -6,8 +6,7 @@
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useEffect, useState } from 'react';
-import { desktopDownloadUrl, fetchLatestRelease, isNewerVersion, isTauri, type LatestRelease } from './api/remote';
-import { openTarget } from './api/store';
+import { desktopDownloadUrl, isTauri } from './api/remote';
 import { LoginPage } from './components/LoginPage';
 import { ServerSetupPage } from './components/ServerSetupPage';
 import { ToastLayer } from './components/ToastLayer';
@@ -22,7 +21,9 @@ import { NAV_ITEMS, formatTodayCn, readPageFromHash, type PageKey } from './navi
 import { DashboardPage } from './pages/DashboardPage';
 import { flushPending, resetWorkbench, useWorkbench } from './store/useWorkbench';
 import { useSession } from './store/useSession';
+import { toast } from './store/useToast';
 import { applyTheme, readCachedTheme, resolveTheme } from './utils/theme';
+import { checkForUpdate, installUpdate, type AvailableUpdate } from './utils/updater';
 
 export default function App() {
     const sessionReady = useSession((state) => state.ready);
@@ -38,7 +39,12 @@ export default function App() {
 
     const [page, setPage] = useState<PageKey>(readPageFromHash);
     const [todayText, setTodayText] = useState(() => formatTodayCn(new Date()));
-    const [updateInfo, setUpdateInfo] = useState<LatestRelease | null>(null);
+    const [updateInfo, setUpdateInfo] = useState<AvailableUpdate | null>(null);
+    /* 自动更新进度：null 表示没在更新 */
+    const [updateProgress, setUpdateProgress] = useState<{
+        phase: 'downloading' | 'installing';
+        percent: number;
+    } | null>(null);
 
     /* 主题 */
     const themeMode = useWorkbench((state) => state.settings.theme);
@@ -94,24 +100,50 @@ export default function App() {
         };
     }, []);
 
-    // 桌面端：启动后延迟查一次 GitHub 最新版本，有新版本在顶栏提醒
+    // 桌面端：启动后延迟检查一次更新（走 Tauri updater，能直接下载安装），有新版本在顶栏提醒
     useEffect(() => {
         if (!isTauri()) {
             return;
         }
         let cancelled = false;
         const timer = window.setTimeout(() => {
-            void fetchLatestRelease().then((latest) => {
-                if (!cancelled && latest && isNewerVersion(latest.version)) {
-                    setUpdateInfo(latest);
-                }
-            });
+            checkForUpdate()
+                .then((found) => {
+                    if (!cancelled && found) {
+                        setUpdateInfo(found);
+                    }
+                })
+                .catch(() => {
+                    // 检查失败（断网 / 更新清单不可达）静默忽略，不影响正常使用
+                });
         }, 2500);
         return () => {
             cancelled = true;
             window.clearTimeout(timer);
         };
     }, []);
+
+    /** 顶栏点「新版本」：直接下载并安装更新，装完由安装器重启应用 */
+    const handleStartUpdate = async () => {
+        if (updateProgress) {
+            return;
+        }
+        setUpdateProgress({ phase: 'downloading', percent: 0 });
+        try {
+            await installUpdate({
+                onProgress: (percent) => setUpdateProgress({ phase: 'downloading', percent }),
+                onInstalling: () => setUpdateProgress({ phase: 'installing', percent: 100 }),
+            });
+            // 走到这里说明安装器没有接管重启，提示用户手动重启
+            toast('更新已安装，请手动重启应用', 'info');
+        } catch (error) {
+            setUpdateProgress(null);
+            toast(
+                error instanceof Error ? `更新失败：${error.message}` : '更新失败，请稍后重试',
+                'error',
+            );
+        }
+    };
 
     // 主题：数据加载完成后按设置应用；「跟随系统」时监听系统明暗变化
     useEffect(() => {
@@ -206,15 +238,17 @@ export default function App() {
                     </div>
                     <div className="topbar-right">
                         {!online ? <span className="offline-badge">离线</span> : null}
-                        {updateInfo ? (
+                        {updateProgress ? (
+                            <span className="update-badge busy">
+                                {updateProgress.phase === 'installing'
+                                    ? '正在安装更新…'
+                                    : `正在下载更新 ${updateProgress.percent}%`}
+                            </span>
+                        ) : updateInfo ? (
                             <button
                                 className="update-badge"
-                                title={`发现新版本 v${updateInfo.version}，点击查看更新说明`}
-                                onClick={() => {
-                                    if (updateInfo.pageUrl) {
-                                        void openTarget('url', updateInfo.pageUrl);
-                                    }
-                                }}
+                                title={`发现新版本 v${updateInfo.version}，点击直接下载并安装`}
+                                onClick={() => void handleStartUpdate()}
                             >
                                 ⬆ 新版本 v{updateInfo.version}
                             </button>

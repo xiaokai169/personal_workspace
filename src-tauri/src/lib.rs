@@ -18,6 +18,10 @@ pub fn run() {
                 let _ = window.set_focus();
             }
         }))
+        // 自动更新：检查 latest.json → 下载签名安装包 → 安装并重启
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        // 更新装完后重启应用
+        .plugin(tauri_plugin_process::init())
         .setup(|app| {
             if cfg!(debug_assertions) {
                 app.handle().plugin(

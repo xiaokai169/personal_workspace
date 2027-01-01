@@ -9,13 +9,11 @@ import {
     apiCreateInvite,
     apiGetInvite,
     currentVersion,
-    fetchLatestRelease,
-    isNewerVersion,
     isTauri,
     type InviteStatus,
 } from '../../api/remote';
-import { openTarget } from '../../api/store';
 import { flushPending, useWorkbench } from '../../store/useWorkbench';
+import { checkForUpdate, installUpdate } from '../../utils/updater';
 import { toast } from '../../store/useToast';
 import { AI_PROVIDER_PRESETS, THEME_OPTIONS, type AiConfig } from '../../types';
 import { formatDateTime } from '../../utils/date';
@@ -106,31 +104,40 @@ export function SettingsModule() {
     /* ------------------------------ 版本更新 ------------------------------ */
 
     const [checkingUpdate, setCheckingUpdate] = useState(false);
+    /** 下载 / 安装更新时的进度，null 表示没在更新 */
+    const [updateStage, setUpdateStage] = useState<{
+        phase: 'downloading' | 'installing';
+        percent: number;
+    } | null>(null);
 
-    /** 手动检查更新：有新版本就提示并打开 Release 页，否则提示已是最新 */
+    /** 手动检查更新：有新版本直接下载并安装，没有就提示已是最新 */
     const handleCheckUpdate = async () => {
-        if (checkingUpdate) {
+        if (checkingUpdate || updateStage) {
             return;
         }
         setCheckingUpdate(true);
         try {
-            const latest = await fetchLatestRelease();
-            if (!latest) {
-                toast('检查更新失败，请检查网络后重试', 'error');
-                return;
-            }
-            if (!isNewerVersion(latest.version)) {
+            const found = await checkForUpdate();
+            if (!found) {
                 toast(`当前已是最新版本 v${currentVersion()}`, 'info');
                 return;
             }
-            toast(`发现新版本 v${latest.version}，正在打开下载页`, 'info');
-            if (latest.pageUrl) {
-                await openTarget('url', latest.pageUrl);
-            }
-        } catch {
-            toast('检查更新失败，请检查网络后重试', 'error');
+            toast(`发现新版本 v${found.version}，开始下载安装`, 'info');
+            setUpdateStage({ phase: 'downloading', percent: 0 });
+            await installUpdate({
+                onProgress: (percent) => setUpdateStage({ phase: 'downloading', percent }),
+                onInstalling: () => setUpdateStage({ phase: 'installing', percent: 100 }),
+            });
+            // 安装器正常情况下会接管并重启应用，走到这里说明需要手动重启
+            toast('更新已安装，请手动重启应用', 'info');
+        } catch (error) {
+            toast(
+                error instanceof Error ? `检查更新失败：${error.message}` : '检查更新失败，请检查网络后重试',
+                'error',
+            );
         } finally {
             setCheckingUpdate(false);
+            setUpdateStage(null);
         }
     };
 
@@ -522,15 +529,23 @@ export function SettingsModule() {
                         <div className="setting-row">
                             <div>
                                 <div className="setting-label">版本更新</div>
-                                <div className="setting-hint">桌面端启动时也会自动检查一次</div>
+                                <div className="setting-hint">
+                                    启动时会自动检查；点这里可直接下载安装新版本
+                                </div>
                             </div>
                             <div className="setting-control">
                                 <button
                                     className="btn ghost sm"
-                                    disabled={checkingUpdate}
+                                    disabled={checkingUpdate || updateStage !== null}
                                     onClick={() => void handleCheckUpdate()}
                                 >
-                                    {checkingUpdate ? '检查中…' : '检查更新'}
+                                    {updateStage
+                                        ? updateStage.phase === 'installing'
+                                            ? '正在安装…'
+                                            : `下载中 ${updateStage.percent}%`
+                                        : checkingUpdate
+                                          ? '检查中…'
+                                          : '检查更新'}
                                 </button>
                             </div>
                         </div>

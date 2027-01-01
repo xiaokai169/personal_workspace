@@ -2086,6 +2086,13 @@ body {
     filter: brightness(0.96);
 }
 
+/* 自动更新进行中：不可点击，显示进度文案 */
+.update-badge.busy {
+    background: var(--accent-soft);
+    color: var(--accent);
+    cursor: default;
+}
+
 .download-btn {
     display: inline-flex;
     align-items: center;

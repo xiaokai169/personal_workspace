@@ -202,11 +202,34 @@ sudo ufw allow 80,443/tcp
 https://github.com/xiaokai169/personal_workspace/releases/download/v{version}/PersonalWorkbench_{version}_x64-setup.exe
 ```
 
-发一个新版本要做四件事：
+发一个新版本要做五件事：
 
-1. 把 `package.json` 与 `src-tauri/tauri.conf.json` 里的版本号改成同一个新值（例如 `0.2.0`）
-2. 本地打包：`pnpm tauri build`，产出 `src-tauri/target/release/bundle/nsis/PersonalWorkbench_0.2.0_x64-setup.exe`
-3. 在 GitHub 建 Release：tag 用 `v0.2.0`，把那个 `.exe` 作为附件上传（附件名不要改）
-4. 重新 `pnpm build` 并把 `dist/` 传到服务器，否则网页按钮仍指向旧版本的地址
+1. 把 `package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 里的版本号改成同一个新值（例如 `0.2.2`）
+2. 本地打包（**必须带签名私钥**，否则不会产出 `.sig`，自动更新无法校验）：
+   ```powershell
+   $env:TAURI_SIGNING_PRIVATE_KEY = "C:\Users\Administrator\.tauri\workbench.key"
+   pnpm tauri build
+   ```
+   产出 `src-tauri/target/release/bundle/nsis/PersonalWorkbench_{version}_x64-setup.exe` 与同名 `.exe.sig`
+3. 用 `.exe.sig` 里的内容生成更新清单 `latest.json`（`signature` 填 `.sig` 文件全文，`url` 指向下面的安装包地址）：
+   ```json
+   {
+     "version": "0.2.2",
+     "notes": "更新说明",
+     "pub_date": "2027-01-02T02:00:00Z",
+     "platforms": {
+       "windows-x86_64": {
+         "signature": "<.exe.sig 文件内容>",
+         "url": "https://github.com/xiaokai169/personal_workspace/releases/download/v0.2.2/PersonalWorkbench_0.2.2_x64-setup.exe"
+       }
+     }
+   }
+   ```
+4. 在 GitHub 建 Release：tag 用 `v{version}`，上传三个附件（名字不要改）：`.exe`、`.exe.sig`、`latest.json`。
+   桌面端配置的更新地址是 `releases/latest/download/latest.json`，所以只要最新 Release 里有它，客户端启动就会比对版本号并提示更新。
+5. 把新构建的 `dist/` 传到服务器，否则网页按钮仍指向旧版本的地址（`pnpm tauri build` 里的 `beforeBuildCommand` 已经顺手 `pnpm build` 过，直接用这份 `dist/` 即可）
+
+> 签名私钥在 `C:\Users\Administrator\.tauri\workbench.key`（公钥已写进 `tauri.conf.json` 的 `plugins.updater.pubkey`）。
+> **私钥丢了以后已安装的客户端就再也收不到更新**（只能让用户手动重装），务必备份好，也不要提交到仓库。
 
 桌面端连自签 HTTPS 需要 `--ignore-certificate-errors`，这个参数已经写在 `src-tauri/tauri.conf.json` 里，重新打包会自动带上。
