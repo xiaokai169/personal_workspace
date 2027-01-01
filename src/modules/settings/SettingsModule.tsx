@@ -14,7 +14,7 @@ import {
 import { openTarget } from '../../api/store';
 import { flushPending, useWorkbench } from '../../store/useWorkbench';
 import { toast } from '../../store/useToast';
-import { AI_PROVIDER_PRESETS, type AiConfig } from '../../types';
+import { AI_PROVIDER_PRESETS, THEME_OPTIONS, type AiConfig } from '../../types';
 
 export function SettingsModule() {
     const settings = useWorkbench((state) => state.settings);
@@ -140,12 +140,34 @@ export function SettingsModule() {
             </div>
 
             <div className="settings-grid">
-                {/* 番茄钟 */}
+                {/* 通用：番茄钟 + 外观主题 */}
                 <div className="panel">
                     <div className="panel-head">
                         <div className="panel-title">
-                            <span className="emoji">⏱️</span>
-                            专注设置
+                            <span className="emoji">🎛️</span>
+                            通用设置
+                        </div>
+                    </div>
+                    <div className="setting-row">
+                        <div>
+                            <div className="setting-label">外观主题</div>
+                            <div className="setting-hint">晚上用暗色不刺眼；「跟随系统」随系统明暗切换</div>
+                        </div>
+                        <div className="setting-control">
+                            <div className="seg theme-seg" role="group" aria-label="外观主题">
+                                {THEME_OPTIONS.map((item) => (
+                                    <button
+                                        key={item.value}
+                                        type="button"
+                                        className={`seg-btn ${
+                                            settings.theme === item.value ? 'active' : ''
+                                        }`}
+                                        onClick={() => updateSettings({ theme: item.value })}
+                                    >
+                                        {item.label}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
                     </div>
                     <div className="setting-row">

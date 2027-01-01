@@ -168,11 +168,22 @@ export const DEFAULT_AI_CONFIG: AiConfig = {
 };
 
 /** 设置 */
+/** 主题：浅色 / 暗色 / 跟随系统 */
+export type ThemeMode = 'light' | 'dark' | 'system';
+
+export const THEME_OPTIONS: Array<{ value: ThemeMode; label: string }> = [
+    { value: 'light', label: '浅色' },
+    { value: 'dark', label: '暗色' },
+    { value: 'system', label: '跟随系统' },
+];
+
 export interface Settings {
     /** 专注时长 1..180，默认 25 */
     pomodoroFocusMin: number;
     /** 休息时长 1..60，默认 5 */
     pomodoroBreakMin: number;
+    /** 界面主题，默认浅色 */
+    theme: ThemeMode;
     /** 知识库 AI 问答配置 */
     ai: AiConfig;
 }
@@ -209,6 +220,7 @@ export interface StoreDataMap {
 export const DEFAULT_SETTINGS: Settings = {
     pomodoroFocusMin: 25,
     pomodoroBreakMin: 5,
+    theme: 'light',
     ai: { ...DEFAULT_AI_CONFIG },
 };
 

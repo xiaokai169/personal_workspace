@@ -347,9 +347,16 @@ function normalizeAiConfig(value: unknown): AiConfig {
 
 function normalizeSettings(value: unknown): Settings {
     const raw = (value ?? {}) as Record<string, unknown>;
+    // 主题只认三个合法值，其余（含旧数据里没有该字段）回落浅色
+    const themeRaw = String(raw.theme ?? '').trim();
+    const theme: Settings['theme'] =
+        themeRaw === 'light' || themeRaw === 'dark' || themeRaw === 'system'
+            ? themeRaw
+            : DEFAULT_SETTINGS.theme;
     return {
         pomodoroFocusMin: clampNumber(raw.pomodoroFocusMin, 1, 180, DEFAULT_SETTINGS.pomodoroFocusMin),
         pomodoroBreakMin: clampNumber(raw.pomodoroBreakMin, 1, 60, DEFAULT_SETTINGS.pomodoroBreakMin),
+        theme,
         ai: normalizeAiConfig(raw.ai),
     };
 }

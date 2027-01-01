@@ -4,7 +4,11 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { readCachedTheme } from './utils/theme';
 import './styles/global.css';
+
+// 首屏先按上次生效的主题渲染，避免暗色用户进登录页时闪一下白
+document.documentElement.dataset.theme = readCachedTheme();
 
 const container = document.getElementById('root');
 if (!container) {

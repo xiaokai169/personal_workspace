@@ -3146,3 +3146,354 @@ body {
         flex: 1 1 100%;
     }
 }
+
+/* ==========================================================================
+   主题切换按钮（顶栏）与设置页主题分段控件
+   ========================================================================== */
+
+.theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background: transparent;
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.theme-toggle:hover {
+    background: rgba(75, 123, 245, 0.12);
+    border-color: rgba(75, 123, 245, 0.3);
+}
+
+.theme-seg .seg-btn {
+    padding: 5px 12px;
+}
+
+/* ==========================================================================
+   暗色主题（html[data-theme="dark"]）
+   同一套「极光玻璃」的夜间配色：深蓝黑底 + 低饱和极光 + 同色系玻璃卡片
+   先重定义 :root 变量，再单独兜住浅色皮肤里写死的颜色
+   ========================================================================== */
+
+:root[data-theme='dark'] {
+    color-scheme: dark;
+
+    --bg: #0a0f1d;
+    --card: rgba(255, 255, 255, 0.06);
+    --card-alt: rgba(255, 255, 255, 0.04);
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --glass-edge: rgba(255, 255, 255, 0.10);
+    --hair: rgba(255, 255, 255, 0.08);
+    --text: #e6ebf7;
+    --text-dim: #9aa7c2;
+    --text-faint: #6c7a97;
+
+    --brand: #c9d6ff;
+    --brand-2: #dbe4ff;
+    --accent: #6ea8ff;
+    --accent-soft: rgba(110, 168, 255, 0.16);
+    --violet: #a78bfa;
+    --violet-soft: rgba(139, 108, 246, 0.18);
+    --pink: #f472b6;
+    --pink-soft: rgba(239, 111, 168, 0.16);
+    --teal: #2dd4bf;
+    --teal-soft: rgba(35, 179, 154, 0.16);
+    --green: #34d399;
+    --green-soft: rgba(22, 163, 124, 0.2);
+    --amber: #fbbf24;
+    --amber-soft: rgba(229, 161, 31, 0.16);
+    --red: #f87171;
+    --red-soft: rgba(234, 90, 110, 0.18);
+
+    --shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+    --shadow-hover: 0 16px 36px rgba(0, 0, 0, 0.5);
+}
+
+/* 底色：深夜极光，比浅色版更暗、更低饱和 */
+:root[data-theme='dark'] body {
+    background-color: #0a0f1d;
+    background-image:
+        radial-gradient(900px 520px at 8% -8%, rgba(58, 96, 210, 0.28), transparent 62%),
+        radial-gradient(760px 480px at 94% 2%, rgba(120, 62, 180, 0.2), transparent 60%),
+        radial-gradient(820px 560px at 80% 98%, rgba(40, 92, 170, 0.2), transparent 62%),
+        radial-gradient(720px 460px at 26% 108%, rgba(20, 130, 150, 0.14), transparent 60%),
+        linear-gradient(160deg, #0a0e1c 0%, #0c1124 50%, #090d1a 100%);
+}
+
+:root[data-theme='dark'] ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.16);
+}
+
+:root[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.26);
+}
+
+/* ---------- 侧栏：压暗一档，避免比背景更亮 ---------- */
+:root[data-theme='dark'] .sidebar {
+    background:
+        radial-gradient(320px 200px at 50% -4%, rgba(110, 140, 255, 0.16), transparent 70%),
+        linear-gradient(180deg, #0f152b 0%, #121b39 46%, #172446 100%);
+    color: #a9b7d8;
+    box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.05);
+}
+
+:root[data-theme='dark'] .nav-item {
+    color: #a9b7d8;
+}
+
+:root[data-theme='dark'] .nav-item.active {
+    background: rgba(110, 168, 255, 0.16);
+    color: #cfe0ff;
+    box-shadow: inset 0 0 0 1px rgba(110, 168, 255, 0.24);
+}
+
+:root[data-theme='dark'] .nav-badge {
+    background: rgba(255, 255, 255, 0.12);
+    color: #dbe6ff;
+}
+
+:root[data-theme='dark'] .nav-item.active .nav-badge {
+    background: rgba(110, 168, 255, 0.22);
+    color: #cfe0ff;
+}
+
+:root[data-theme='dark'] .sidebar-user {
+    color: #b9c8e8;
+}
+
+:root[data-theme='dark'] .sidebar-footer {
+    color: #7a8bb0;
+}
+
+:root[data-theme='dark'] .sidebar-logout {
+    border-color: rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: #cbd8f5;
+}
+
+/* ---------- 标题与数字：浅色字 ---------- */
+:root[data-theme='dark'] .topbar-brand,
+:root[data-theme='dark'] .page-title,
+:root[data-theme='dark'] .panel-title,
+:root[data-theme='dark'] .stat-value,
+:root[data-theme='dark'] .donut-value,
+:root[data-theme='dark'] .progress-value,
+:root[data-theme='dark'] .legend-value,
+:root[data-theme='dark'] .stat-mini-value,
+:root[data-theme='dark'] .section-label,
+:root[data-theme='dark'] .schedule-time,
+:root[data-theme='dark'] .focus-time,
+:root[data-theme='dark'] .setting-label,
+:root[data-theme='dark'] .auth-title {
+    color: #e8edf9;
+}
+
+/* ---------- 彩色图标块：深色半透明底 ---------- */
+:root[data-theme='dark'] .panel-title .emoji,
+:root[data-theme='dark'] .shortcut-tile-icon {
+    background: linear-gradient(135deg, rgba(110, 168, 255, 0.2) 0%, rgba(139, 108, 246, 0.2) 100%);
+}
+
+:root[data-theme='dark'] .quick-icon {
+    background: rgba(110, 168, 255, 0.16);
+}
+
+/* ---------- 列表悬停 / 选中态 ---------- */
+:root[data-theme='dark'] .quick-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme='dark'] .note-card.active {
+    background: linear-gradient(180deg, rgba(110, 168, 255, 0.16) 0%, rgba(110, 168, 255, 0.1) 100%);
+    border-color: rgba(110, 168, 255, 0.42);
+}
+
+:root[data-theme='dark'] .list-row:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+:root[data-theme='dark'] .recent-row {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+/* ---------- 进度条 / 柱状图 / 专注圆环 ---------- */
+:root[data-theme='dark'] .progress-track {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+:root[data-theme='dark'] .bar-fill {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+:root[data-theme='dark'] .focus-ring-track {
+    stroke: #263150;
+}
+
+/* ---------- 按钮 ---------- */
+:root[data-theme='dark'] .btn {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+:root[data-theme='dark'] .btn:hover {
+    border-color: rgba(110, 168, 255, 0.55);
+    color: #9cc0ff;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+}
+
+:root[data-theme='dark'] .btn.ghost {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+:root[data-theme='dark'] .btn.danger {
+    border-color: rgba(248, 113, 113, 0.4);
+    background: rgba(234, 90, 110, 0.12);
+    color: #ff9aa4;
+}
+
+/* ---------- 输入框 ---------- */
+:root[data-theme='dark'] .input,
+:root[data-theme='dark'] .select,
+:root[data-theme='dark'] .textarea,
+:root[data-theme='dark'] .note-textarea,
+:root[data-theme='dark'] .kb-ai-input {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #e6ebf7;
+}
+
+/* ---------- 标签 / 优先级 / 筛选按钮 / 分段按钮 ---------- */
+:root[data-theme='dark'] .pill {
+    color: #ff9aa4;
+}
+
+:root[data-theme='dark'] .pill.mid {
+    color: #f7c46c;
+}
+
+:root[data-theme='dark'] .pill.low {
+    background: rgba(255, 255, 255, 0.08);
+    color: #97a4bf;
+}
+
+:root[data-theme='dark'] .tag {
+    color: #9cc0ff;
+}
+
+:root[data-theme='dark'] .tag.ok {
+    color: #5fe3b6;
+}
+
+:root[data-theme='dark'] .tag.warn {
+    color: #ff9aa4;
+}
+
+:root[data-theme='dark'] .filter-chip,
+:root[data-theme='dark'] .range-btn,
+:root[data-theme='dark'] .chip-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: none;
+}
+
+:root[data-theme='dark'] .filter-chip.active,
+:root[data-theme='dark'] .chip-btn.active {
+    background: var(--accent-soft);
+    border-color: rgba(110, 168, 255, 0.5);
+    color: #9cc0ff;
+}
+
+:root[data-theme='dark'] .range-btn.active {
+    background: linear-gradient(135deg, #4f7ff0 0%, #6a5fe8 100%);
+    border-color: transparent;
+    color: #ffffff;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme='dark'] .seg {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+:root[data-theme='dark'] .seg-btn {
+    color: #9aa7c2;
+}
+
+:root[data-theme='dark'] .seg-btn:hover {
+    color: #9cc0ff;
+}
+
+:root[data-theme='dark'] .seg-btn.active {
+    background: linear-gradient(135deg, #4f7ff0 0%, #6a5fe8 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme='dark'] .tagline {
+    color: #5fe3b6;
+}
+
+:root[data-theme='dark'] .tagline-note {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+/* ---------- 待办勾选 / 目标勾选 ---------- */
+:root[data-theme='dark'] .todo-circle:not(.done),
+:root[data-theme='dark'] .goal-check:not(.done) {
+    border-color: rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+/* ---------- 弹窗 / 提示 / 登录 ---------- */
+:root[data-theme='dark'] .modal-mask {
+    background: rgba(2, 6, 16, 0.62);
+}
+
+:root[data-theme='dark'] .modal {
+    background: #151c30;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+:root[data-theme='dark'] .toast {
+    background: #1a2238;
+    border-color: var(--glass-edge);
+    color: #e6ebf7;
+    box-shadow: var(--shadow-hover);
+}
+
+:root[data-theme='dark'] .toast.error {
+    border-color: rgba(248, 113, 113, 0.4);
+    background: #2a1a22;
+    color: #ff9aa4;
+}
+
+:root[data-theme='dark'] .toast.success {
+    border-color: rgba(52, 211, 153, 0.35);
+    background: #12241f;
+    color: #5fe3b6;
+}
+
+:root[data-theme='dark'] .auth-error,
+:root[data-theme='dark'] .ai-error {
+    color: #ff9aa4;
+}
+
+/* ---------- 知识库与 AI 面板 ---------- */
+:root[data-theme='dark'] .markdown-body pre {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+:root[data-theme='dark'] .kb-ai-source:hover {
+    background: rgba(255, 255, 255, 0.08);
+}

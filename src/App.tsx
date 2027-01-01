@@ -22,6 +22,7 @@ import { NAV_ITEMS, formatTodayCn, readPageFromHash, type PageKey } from './navi
 import { DashboardPage } from './pages/DashboardPage';
 import { flushPending, resetWorkbench, useWorkbench } from './store/useWorkbench';
 import { useSession } from './store/useSession';
+import { applyTheme, readCachedTheme, resolveTheme } from './utils/theme';
 
 export default function App() {
     const sessionReady = useSession((state) => state.ready);
@@ -38,6 +39,11 @@ export default function App() {
     const [page, setPage] = useState<PageKey>(readPageFromHash);
     const [todayText, setTodayText] = useState(() => formatTodayCn(new Date()));
     const [updateInfo, setUpdateInfo] = useState<LatestRelease | null>(null);
+
+    /* 主题 */
+    const themeMode = useWorkbench((state) => state.settings.theme);
+    const updateSettings = useWorkbench((state) => state.updateSettings);
+    const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>(() => readCachedTheme());
 
     // 检查登录态
     useEffect(() => {
@@ -106,6 +112,26 @@ export default function App() {
             window.clearTimeout(timer);
         };
     }, []);
+
+    // 主题：数据加载完成后按设置应用；「跟随系统」时监听系统明暗变化
+    useEffect(() => {
+        if (!dataReady) {
+            return;
+        }
+        const apply = () => {
+            setResolvedTheme(resolveTheme(themeMode));
+            applyTheme(themeMode);
+        };
+        apply();
+        if (themeMode !== 'system') {
+            return;
+        }
+        const media = window.matchMedia('(prefers-color-scheme: dark)');
+        media.addEventListener('change', apply);
+        return () => {
+            media.removeEventListener('change', apply);
+        };
+    }, [dataReady, themeMode]);
 
     if (!sessionReady) {
         return <div className="app-loading">正在检查登录状态…</div>;
@@ -204,6 +230,16 @@ export default function App() {
                                 ⬇ 下载桌面端
                             </a>
                         ) : null}
+                        <button
+                            className="theme-toggle"
+                            aria-label="切换主题"
+                            title={resolvedTheme === 'dark' ? '切换到浅色主题' : '切换到暗色主题'}
+                            onClick={() =>
+                                updateSettings({ theme: resolvedTheme === 'dark' ? 'light' : 'dark' })
+                            }
+                        >
+                            {resolvedTheme === 'dark' ? '☀️' : '🌙'}
+                        </button>
                         <span className="topbar-bell">🔔</span>
                         <span className="topbar-date">{todayText}</span>
                     </div>
