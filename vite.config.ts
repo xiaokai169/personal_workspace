@@ -1,5 +1,9 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import pkg from './package.json';
+
+/** 版本号从 package.json 读，构建时注入，用于拼 GitHub Release 的安装包下载地址 */
+const APP_VERSION = pkg.version;
 
 /**
  * Vite 构建配置
@@ -7,6 +11,9 @@ import react from '@vitejs/plugin-react';
  */
 export default defineConfig({
     plugins: [react()],
+    define: {
+        __APP_VERSION__: JSON.stringify(APP_VERSION),
+    },
     // 清屏会遮住 Tauri 的编译输出，关闭
     clearScreen: false,
     server: {

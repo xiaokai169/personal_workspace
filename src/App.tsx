@@ -6,7 +6,7 @@
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useEffect, useState } from 'react';
-import { apiFetchDownloads, downloadUrl, isTauri, type DownloadFile } from './api/remote';
+import { desktopDownloadUrl, isTauri } from './api/remote';
 import { LoginPage } from './components/LoginPage';
 import { ServerSetupPage } from './components/ServerSetupPage';
 import { ToastLayer } from './components/ToastLayer';
@@ -36,7 +36,6 @@ export default function App() {
 
     const [page, setPage] = useState<PageKey>(readPageFromHash);
     const [todayText, setTodayText] = useState(() => formatTodayCn(new Date()));
-    const [downloads, setDownloads] = useState<DownloadFile[]>([]);
 
     // 检查登录态
     useEffect(() => {
@@ -87,14 +86,6 @@ export default function App() {
         };
     }, []);
 
-    // 网页版拉取桌面端安装包列表，用于顶栏的下载入口
-    useEffect(() => {
-        if (isTauri()) {
-            return;
-        }
-        void apiFetchDownloads().then(setDownloads);
-    }, []);
-
     if (!sessionReady) {
         return <div className="app-loading">正在检查登录状态…</div>;
     }
@@ -124,7 +115,6 @@ export default function App() {
     }
 
     const openTaskCount = tasks.filter((task) => !task.done).length;
-    const latestDownload = downloads[0] ?? null;
 
     return (
         <div className="app-root">
@@ -173,12 +163,13 @@ export default function App() {
                     </div>
                     <div className="topbar-right">
                         {!online ? <span className="offline-badge">离线</span> : null}
-                        {!isTauri() && latestDownload ? (
+                        {!isTauri() ? (
                             <a
                                 className="download-btn"
-                                href={downloadUrl(latestDownload.name)}
-                                download
-                                title={`下载 ${latestDownload.name}`}
+                                href={desktopDownloadUrl()}
+                                target="_blank"
+                                rel="noreferrer"
+                                title="从 GitHub 下载 Windows 桌面端安装包"
                             >
                                 ⬇ 下载桌面端
                             </a>

@@ -149,23 +149,14 @@ export async function apiPutDoc(
 
 /* --------------------------- 桌面端安装包 --------------------------- */
 
-export interface DownloadFile {
-    name: string;
-    size: number;
-    updatedAt: string;
-}
+/** GitHub 仓库，安装包发布在 Releases 里 */
+const GITHUB_REPO = 'xiaokai169/personal_workspace';
 
-export async function apiFetchDownloads(): Promise<DownloadFile[]> {
-    try {
-        const result = await request<{ files: DownloadFile[] }>('GET', '/api/downloads');
-        return result.files ?? [];
-    } catch {
-        // 下载列表拿不到不影响使用，静默降级
-        return [];
-    }
-}
-
-/** 安装包下载地址 */
-export function downloadUrl(fileName: string): string {
-    return `${apiBase()}/downloads/${encodeURIComponent(fileName)}`;
+/**
+ * 桌面端安装包下载地址（GitHub Release 附件）
+ * 文件名与 Tauri NSIS 打包产物保持一致，发版时按 v{版本号} 建 Release 并上传同名附件
+ */
+export function desktopDownloadUrl(): string {
+    const version = __APP_VERSION__;
+    return `https://github.com/${GITHUB_REPO}/releases/download/v${version}/PersonalWorkbench_${version}_x64-setup.exe`;
 }
