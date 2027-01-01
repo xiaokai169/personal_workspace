@@ -2092,6 +2092,8 @@ body {
         padding: 0;
         border-top: 1px solid rgba(255, 255, 255, 0.1);
         flex-shrink: 0;
+        /* 防止横向导航把页面整体撑宽 */
+        overflow: hidden;
     }
 
     .sidebar-brand,
@@ -2105,6 +2107,9 @@ body {
         overflow-y: hidden;
         padding: 6px 8px;
         gap: 4px;
+        /* flex 子项默认 min-width:auto，会把宽度撑到内容总宽，导致横向溢出 */
+        min-width: 0;
+        flex: 1 1 auto;
     }
 
     .sidebar-nav::-webkit-scrollbar {
@@ -2114,11 +2119,13 @@ body {
     .nav-item {
         position: relative;
         flex: 0 0 auto;
+        /* 覆盖桌面端的 width: 100%，否则每个菜单项会占满整行，其余被挤出可视区 */
+        width: auto;
         flex-direction: column;
         gap: 2px;
-        padding: 6px 10px;
-        font-size: 11px;
-        min-width: 60px;
+        padding: 6px 8px;
+        font-size: 10.5px;
+        min-width: 54px;
         text-align: center;
         white-space: nowrap;
     }
@@ -2157,6 +2164,11 @@ body {
 
     .topbar-bell,
     .topbar-date {
+        display: none;
+    }
+
+    /* 手机端不需要「下载桌面端」入口 */
+    .download-btn {
         display: none;
     }
 
