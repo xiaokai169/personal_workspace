@@ -3,10 +3,18 @@
  * 规则：未完成在前 → 截止日升序 → 优先级 → 创建时间倒序
  */
 import { useEffect, useMemo, useState } from 'react';
+import { ApiFailure, apiAiChat } from '../../api/remote';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { toast } from '../../store/useToast';
 import { useWorkbench } from '../../store/useWorkbench';
 import { DEFAULT_CATEGORY, type Priority, type Task } from '../../types';
 import { addDays, todayLocal } from '../../utils/date';
+import {
+    MAX_INPUT_LENGTH,
+    buildBreakdownMessages,
+    parseBreakdown,
+    type TaskSuggestion,
+} from '../../utils/taskAi';
 
 type FilterKey = 'all' | 'today' | 'open' | 'done';
 
@@ -20,6 +28,12 @@ const FILTER_LIST: Array<{ key: FilterKey; label: string }> = [
 const PRIORITY_WEIGHT: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
 const PRIORITY_LABEL: Record<Priority, string> = { high: '高', medium: '中', low: '低' };
 const PRIORITY_CLASS: Record<Priority, string> = { high: '', medium: 'mid', low: 'low' };
+
+/** AI 拆解预览里的一条草稿：带本地 key 与勾选状态 */
+interface AiDraft extends TaskSuggestion {
+    key: string;
+    selected: boolean;
+}
 
 /** 排序：未完成在前 → 截止日升序（无截止日排后）→ 优先级 → 创建时间倒序 */
 function sortTasks(tasks: Task[]): Task[] {
@@ -92,6 +106,14 @@ export function TodoModule() {
     const [editCategory, setEditCategory] = useState('');
     const [editDueDate, setEditDueDate] = useState('');
     const [pendingDelete, setPendingDelete] = useState<Task | null>(null);
+
+    /* AI 拆解 */
+    const aiReady = useWorkbench((state) => state.settings.ai.apiKey.trim().length > 0);
+    const [aiOpen, setAiOpen] = useState(false);
+    const [aiInput, setAiInput] = useState('');
+    const [aiLoading, setAiLoading] = useState(false);
+    const [aiError, setAiError] = useState('');
+    const [aiDrafts, setAiDrafts] = useState<AiDraft[]>([]);
 
     // 每分钟刷新「今天」，跨零点也能正确切换逾期状态
     const [today, setToday] = useState(todayLocal());
@@ -168,6 +190,86 @@ export function TodoModule() {
         setEditingId(null);
     };
 
+    /* ---------------------------- AI 拆解 ---------------------------- */
+
+    /** 让 AI 把输入拆成任务草稿（只生成预览，不直接入库） */
+    const handleAiBreakdown = async () => {
+        if (aiLoading) {
+            return;
+        }
+        const text = aiInput.trim();
+        if (!text) {
+            setAiError('先写点要做的事，再让 AI 拆解');
+            return;
+        }
+        if (text.length > MAX_INPUT_LENGTH) {
+            setAiError(`内容太长了，控制在 ${MAX_INPUT_LENGTH} 字以内`);
+            return;
+        }
+        setAiError('');
+        setAiDrafts([]);
+        setAiLoading(true);
+        try {
+            const messages = buildBreakdownMessages(text, today);
+            const result = await apiAiChat(messages);
+            const items = parseBreakdown(result.content);
+            if (items.length === 0) {
+                setAiError('AI 返回的内容没能解析成任务，换个说法再试一次');
+                return;
+            }
+            const stamp = Date.now();
+            setAiDrafts(
+                items.map((item, index) => ({
+                    ...item,
+                    key: `${stamp}-${index}`,
+                    selected: true,
+                })),
+            );
+        } catch (error) {
+            setAiError(error instanceof ApiFailure ? error.message : 'AI 请求失败，请稍后重试');
+        } finally {
+            setAiLoading(false);
+        }
+    };
+
+    /** 修改某条草稿的字段 */
+    const patchDraft = (key: string, patch: Partial<AiDraft>) => {
+        setAiDrafts((list) => list.map((item) => (item.key === key ? { ...item, ...patch } : item)));
+    };
+
+    /** 移除某条草稿 */
+    const removeDraft = (key: string) => {
+        setAiDrafts((list) => list.filter((item) => item.key !== key));
+    };
+
+    /** 把勾选的草稿全部写入任务列表 */
+    const handleAiConfirm = () => {
+        const picked = aiDrafts.filter((item) => item.selected && item.title.trim());
+        if (picked.length === 0) {
+            toast('至少勾选一条任务', 'error');
+            return;
+        }
+        let added = 0;
+        for (const item of picked) {
+            const ok = addTask({
+                title: item.title,
+                note: item.note,
+                priority: item.priority,
+                category: item.category,
+                dueDate: item.dueDate ?? null,
+            });
+            if (ok) {
+                added += 1;
+            }
+        }
+        if (added > 0) {
+            toast(`已添加 ${added} 条任务`, 'info');
+            setAiDrafts([]);
+            setAiInput('');
+            setAiOpen(false);
+        }
+    };
+
     return (
         <div className="module-page">
             <div className="page-head">
@@ -208,6 +310,12 @@ export function TodoModule() {
                     />
                     <button className="btn primary" onClick={handleAdd}>
                         添加任务
+                    </button>
+                    <button
+                        className={`btn ai-toggle ${aiOpen ? 'active' : ''}`}
+                        onClick={() => setAiOpen((open) => !open)}
+                    >
+                        🤖 AI 拆解
                     </button>
                 </div>
 
@@ -328,6 +436,138 @@ export function TodoModule() {
                     </div>
                 ) : null}
             </div>
+
+            {/* AI 拆解：一段话 → 多条任务草稿 → 预览确认后入库 */}
+            {aiOpen ? (
+                <div className="task-composer ai-composer">
+                    <div className="ai-composer-head">
+                        <div className="field-label">🤖 让 AI 把要做的事拆成任务</div>
+                        <button className="btn ghost sm" onClick={() => setAiOpen(false)}>
+                            收起
+                        </button>
+                    </div>
+
+                    {aiReady ? (
+                        <>
+                            <textarea
+                                className="textarea ai-input"
+                                rows={3}
+                                placeholder="把要做的事一股脑写下来，比如：这周要把国外官网改一下，视频换掉，关于我们加下载文件，联合会成员国里 1、2 项样式合并，周五前把周报写了"
+                                value={aiInput}
+                                maxLength={MAX_INPUT_LENGTH}
+                                onChange={(event) => setAiInput(event.target.value)}
+                            />
+                            <div className="ai-actions">
+                                <button
+                                    className="btn primary"
+                                    disabled={aiLoading}
+                                    onClick={() => void handleAiBreakdown()}
+                                >
+                                    {aiLoading ? 'AI 正在拆解…' : '让 AI 拆解'}
+                                </button>
+                                <span className="ai-foot-hint">
+                                    拆出来的任务会先列在下面，确认后再添加
+                                </span>
+                            </div>
+                            {aiError ? <div className="ai-error">{aiError}</div> : null}
+                        </>
+                    ) : (
+                        <p className="ai-hint">
+                            还没配置 AI 助手：到「系统设置 → AI 助手」里选好服务商、填入 API Key
+                            并测试通过，就可以用了。
+                        </p>
+                    )}
+
+                    {aiDrafts.length > 0 ? (
+                        <div className="ai-drafts">
+                            <div className="ai-draft-list">
+                                {aiDrafts.map((draft) => (
+                                    <div className="ai-draft" key={draft.key}>
+                                        <input
+                                            type="checkbox"
+                                            className="ai-draft-check"
+                                            aria-label="是否添加这条任务"
+                                            checked={draft.selected}
+                                            onChange={(event) =>
+                                                patchDraft(draft.key, {
+                                                    selected: event.target.checked,
+                                                })
+                                            }
+                                        />
+                                        <input
+                                            className="input ai-draft-title"
+                                            value={draft.title}
+                                            maxLength={200}
+                                            onChange={(event) =>
+                                                patchDraft(draft.key, { title: event.target.value })
+                                            }
+                                        />
+                                        <select
+                                            className="select ai-draft-priority"
+                                            value={draft.priority}
+                                            onChange={(event) =>
+                                                patchDraft(draft.key, {
+                                                    priority: event.target.value as Priority,
+                                                })
+                                            }
+                                        >
+                                            <option value="high">高</option>
+                                            <option value="medium">中</option>
+                                            <option value="low">低</option>
+                                        </select>
+                                        <input
+                                            className="input date ai-draft-date"
+                                            type="date"
+                                            value={draft.dueDate ?? ''}
+                                            onChange={(event) =>
+                                                patchDraft(draft.key, {
+                                                    dueDate: event.target.value || null,
+                                                })
+                                            }
+                                        />
+                                        <button
+                                            className="btn ghost sm"
+                                            onClick={() => removeDraft(draft.key)}
+                                        >
+                                            移除
+                                        </button>
+                                        <div className="ai-draft-extra">
+                                            <input
+                                                className="input"
+                                                placeholder="分类"
+                                                value={draft.category}
+                                                maxLength={20}
+                                                onChange={(event) =>
+                                                    patchDraft(draft.key, {
+                                                        category: event.target.value,
+                                                    })
+                                                }
+                                            />
+                                            <input
+                                                className="input"
+                                                placeholder="备注（可留空）"
+                                                value={draft.note}
+                                                maxLength={2000}
+                                                onChange={(event) =>
+                                                    patchDraft(draft.key, { note: event.target.value })
+                                                }
+                                            />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="ai-draft-foot">
+                                <button className="btn primary" onClick={handleAiConfirm}>
+                                    添加勾选的 {aiDrafts.filter((item) => item.selected).length} 条
+                                </button>
+                                <button className="btn ghost" onClick={() => setAiDrafts([])}>
+                                    清空草稿
+                                </button>
+                            </div>
+                        </div>
+                    ) : null}
+                </div>
+            ) : null}
 
             {/* 列表 */}
             {visibleTasks.length === 0 ? (

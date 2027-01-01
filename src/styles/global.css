@@ -3005,3 +3005,144 @@ body {
         grid-template-columns: 1fr;
     }
 }
+
+/* ==========================================================================
+   任务 · AI 拆解（一段话 → 多条任务草稿 → 预览确认）
+   ========================================================================== */
+
+.ai-toggle.active {
+    color: var(--accent);
+    border-color: rgba(75, 123, 245, 0.5);
+    background: var(--accent-soft);
+}
+
+.ai-composer {
+    gap: 12px;
+}
+
+.ai-composer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.ai-input {
+    width: 100%;
+}
+
+.ai-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.ai-foot-hint {
+    font-size: 12px;
+    color: var(--text-faint);
+}
+
+.ai-error {
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--red-soft);
+    color: #c84255;
+    font-size: 12.5px;
+    line-height: 1.6;
+}
+
+.ai-hint {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--text-dim);
+    line-height: 1.7;
+}
+
+.ai-drafts {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--hair);
+}
+
+.ai-draft-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.ai-draft {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 88px 142px auto;
+    gap: 8px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--hair);
+}
+
+.ai-draft:last-child {
+    border-bottom: none;
+}
+
+.ai-draft-check {
+    width: 15px;
+    height: 15px;
+    accent-color: #6d6bf5;
+    cursor: pointer;
+}
+
+.ai-draft-priority {
+    text-align: center;
+}
+
+.ai-draft-date {
+    width: 100%;
+}
+
+.ai-draft-extra {
+    grid-column: 2 / -1;
+    display: flex;
+    gap: 8px;
+}
+
+.ai-draft-extra .input:first-child {
+    flex: 0 0 140px;
+}
+
+.ai-draft-extra .input:last-child {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ai-draft-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 2px;
+}
+
+@media (max-width: 820px) {
+    .ai-draft {
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .ai-draft-title {
+        flex: 1 1 160px;
+        min-width: 0;
+    }
+
+    .ai-draft-priority {
+        flex: 0 0 72px;
+    }
+
+    .ai-draft-date {
+        flex: 0 0 136px;
+    }
+
+    .ai-draft-extra {
+        flex: 1 1 100%;
+    }
+}
