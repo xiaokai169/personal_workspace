@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useWorkbench } from '../../store/useWorkbench';
 import { DEFAULT_CATEGORY, type Priority, type Task } from '../../types';
-import { todayLocal } from '../../utils/date';
+import { addDays, todayLocal } from '../../utils/date';
 
 type FilterKey = 'all' | 'today' | 'open' | 'done';
 
@@ -77,13 +77,17 @@ export function TodoModule() {
     const removeTask = useWorkbench((state) => state.removeTask);
 
     const [title, setTitle] = useState('');
+    const [note, setNote] = useState('');
     const [priority, setPriority] = useState<Priority>('medium');
     const [category, setCategory] = useState('');
     const [dueDate, setDueDate] = useState('');
+    /** 详情区（分类 / 优先级 / 截止日期 / 备注）默认收起，只记一句话时不用展开 */
+    const [detailOpen, setDetailOpen] = useState(false);
     const [filter, setFilter] = useState<FilterKey>('all');
     const [keyword, setKeyword] = useState('');
     const [editingId, setEditingId] = useState<string | null>(null);
     const [editTitle, setEditTitle] = useState('');
+    const [editNote, setEditNote] = useState('');
     const [editPriority, setEditPriority] = useState<Priority>('medium');
     const [editCategory, setEditCategory] = useState('');
     const [editDueDate, setEditDueDate] = useState('');
@@ -105,19 +109,37 @@ export function TodoModule() {
         [tasks, filter, keyword, today],
     );
 
-    /** 提交新建 */
+    /** 已用过的分类，作为分类输入的候选项 */
+    const categories = useMemo(() => {
+        const set = new Set<string>();
+        for (const task of tasks) {
+            if (task.category) {
+                set.add(task.category);
+            }
+        }
+        return Array.from(set).sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'));
+    }, [tasks]);
+
+    /** 下周一（今天就是周一时取 7 天后） */
+    const nextMonday = (() => {
+        const weekday = new Date(today + 'T00:00:00').getDay(); // 0 = 周日
+        const offset = weekday === 0 ? 1 : 8 - weekday;
+        return addDays(today, offset);
+    })();
+
+    /** 提交新建：只要求标题，详情没填就用默认值 */
     const handleAdd = () => {
         const ok = addTask({
             title,
+            note,
             priority,
             category,
             dueDate: dueDate ? dueDate : null,
         });
         if (ok) {
+            // 清掉标题与备注；分类 / 优先级 / 日期保留，方便连续录同一类任务
             setTitle('');
-            setCategory('');
-            setDueDate('');
-            setPriority('medium');
+            setNote('');
         }
     };
 
@@ -125,6 +147,7 @@ export function TodoModule() {
     const startEdit = (task: Task) => {
         setEditingId(task.id);
         setEditTitle(task.title);
+        setEditNote(task.note);
         setEditPriority(task.priority);
         setEditCategory(task.category);
         setEditDueDate(task.dueDate ?? '');
@@ -137,6 +160,7 @@ export function TodoModule() {
         }
         updateTask(editingId, {
             title: editTitle,
+            note: editNote,
             priority: editPriority,
             category: editCategory.trim() || DEFAULT_CATEGORY,
             dueDate: editDueDate ? editDueDate : null,
@@ -158,60 +182,151 @@ export function TodoModule() {
                             {item.label}
                         </button>
                     ))}
+                    <input
+                        className="input search"
+                        placeholder="搜索标题 / 备注 / 分类"
+                        value={keyword}
+                        onChange={(event) => setKeyword(event.target.value)}
+                    />
                 </div>
             </div>
 
-            {/* 新建区 */}
-            <div className="form-card">
-                <input
-                    className="input grow"
-                    placeholder="要做什么？回车即可添加"
-                    value={title}
-                    maxLength={200}
-                    onChange={(event) => setTitle(event.target.value)}
-                    onKeyDown={(event) => {
-                        if (event.key === 'Enter') {
-                            handleAdd();
-                        }
-                    }}
-                />
-                <input
-                    className="input small"
-                    placeholder="分类"
-                    value={category}
-                    maxLength={20}
-                    onChange={(event) => setCategory(event.target.value)}
-                    onKeyDown={(event) => {
-                        if (event.key === 'Enter') {
-                            handleAdd();
-                        }
-                    }}
-                />
-                <select
-                    className="select"
-                    value={priority}
-                    onChange={(event) => setPriority(event.target.value as Priority)}
+            {/* 新建区：第一行只填标题，详情按需展开 */}
+            <div className="task-composer">
+                <div className="task-composer-head">
+                    <input
+                        className="input task-title-input"
+                        placeholder="要做什么？回车即可添加"
+                        value={title}
+                        maxLength={200}
+                        onChange={(event) => setTitle(event.target.value)}
+                        onKeyDown={(event) => {
+                            if (event.key === 'Enter') {
+                                handleAdd();
+                            }
+                        }}
+                    />
+                    <button className="btn primary" onClick={handleAdd}>
+                        添加任务
+                    </button>
+                </div>
+
+                <button
+                    className="task-detail-toggle"
+                    aria-expanded={detailOpen}
+                    onClick={() => setDetailOpen((open) => !open)}
                 >
-                    <option value="high">高优先级</option>
-                    <option value="medium">中优先级</option>
-                    <option value="low">低优先级</option>
-                </select>
-                <input
-                    className="input date"
-                    type="date"
-                    value={dueDate}
-                    onChange={(event) => setDueDate(event.target.value)}
-                />
-                <button className="btn primary" onClick={handleAdd}>
-                    添加任务
+                    {detailOpen
+                        ? '收起详情 ▴'
+                        : '＋ 添加详情：分类 / 优先级 / 截止日期 / 备注 ▾'}
                 </button>
-                <input
-                    className="input search"
-                    style={{ width: 200 }}
-                    placeholder="搜索标题 / 说明 / 分类"
-                    value={keyword}
-                    onChange={(event) => setKeyword(event.target.value)}
-                />
+
+                {detailOpen ? (
+                    <div className="task-composer-detail">
+                        <div className="field">
+                            <label className="field-label" htmlFor="task-category">
+                                分类
+                            </label>
+                            <input
+                                id="task-category"
+                                className="input"
+                                placeholder="未分类，可直接输入新分类"
+                                list="task-category-options"
+                                value={category}
+                                maxLength={20}
+                                onChange={(event) => setCategory(event.target.value)}
+                                onKeyDown={(event) => {
+                                    if (event.key === 'Enter') {
+                                        handleAdd();
+                                    }
+                                }}
+                            />
+                            <datalist id="task-category-options">
+                                {categories.map((item) => (
+                                    <option key={item} value={item} />
+                                ))}
+                            </datalist>
+                        </div>
+
+                        <div className="field">
+                            <span className="field-label">优先级</span>
+                            <div className="seg">
+                                {(['high', 'medium', 'low'] as Priority[]).map((item) => (
+                                    <button
+                                        key={item}
+                                        type="button"
+                                        className={`seg-btn ${priority === item ? 'active' : ''}`}
+                                        onClick={() => setPriority(item)}
+                                    >
+                                        {PRIORITY_LABEL[item]}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="field full">
+                            <label className="field-label" htmlFor="task-due">
+                                截止日期
+                            </label>
+                            <div className="date-row">
+                                <input
+                                    id="task-due"
+                                    className="input date"
+                                    type="date"
+                                    value={dueDate}
+                                    onChange={(event) => setDueDate(event.target.value)}
+                                />
+                                <button
+                                    type="button"
+                                    className={`chip-btn ${dueDate === today ? 'active' : ''}`}
+                                    onClick={() => setDueDate(today)}
+                                >
+                                    今天
+                                </button>
+                                <button
+                                    type="button"
+                                    className={`chip-btn ${
+                                        dueDate === addDays(today, 1) ? 'active' : ''
+                                    }`}
+                                    onClick={() => setDueDate(addDays(today, 1))}
+                                >
+                                    明天
+                                </button>
+                                <button
+                                    type="button"
+                                    className={`chip-btn ${dueDate === nextMonday ? 'active' : ''}`}
+                                    onClick={() => setDueDate(nextMonday)}
+                                >
+                                    下周一
+                                </button>
+                                {dueDate ? (
+                                    <button
+                                        type="button"
+                                        className="chip-btn"
+                                        onClick={() => setDueDate('')}
+                                    >
+                                        清除
+                                    </button>
+                                ) : null}
+                            </div>
+                        </div>
+
+                        <div className="field full">
+                            <label className="field-label" htmlFor="task-note">
+                                备注
+                            </label>
+                            <textarea
+                                id="task-note"
+                                className="textarea"
+                                rows={2}
+                                placeholder="补充说明，可留空"
+                                value={note}
+                                maxLength={2000}
+                                onChange={(event) => setNote(event.target.value)}
+                            />
+                        </div>
+                    </div>
+                ) : null}
             </div>
 
             {/* 列表 */}
@@ -290,6 +405,14 @@ export function TodoModule() {
                                             >
                                                 取消
                                             </button>
+                                            <textarea
+                                                className="textarea row-edit-note"
+                                                rows={2}
+                                                placeholder="备注（可留空）"
+                                                value={editNote}
+                                                maxLength={2000}
+                                                onChange={(event) => setEditNote(event.target.value)}
+                                            />
                                         </div>
                                     ) : (
                                         <>
