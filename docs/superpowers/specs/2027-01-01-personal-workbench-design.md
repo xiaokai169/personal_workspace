@@ -641,3 +641,26 @@ Rust 侧 `STORE_KINDS` 白名单由 5 项扩到 7 项（新增 `schedules` / `go
 - 冲突按整类数据（如整个 tasks）比较更新时间，粒度较粗；两人同时改不同任务也可能发生整类覆盖。
 - 网页版无法打开本机文件夹/程序（浏览器限制），桌面端不受影响。
 - 没有找回密码功能，忘记密码需在服务器上处理（见 `server/README.md` 常见问题）。
+
+### 10.8 实际部署记录
+
+| 项 | 值 |
+|---|---|
+| 访问地址 | `https://150.158.35.28`（自签证书，首次访问需点「高级 → 继续访问」） |
+| 代码仓库 | `https://github.com/xiaokai169/personal_workspace`，`main` 分支 |
+| 服务器 | 150.158.35.28，Ubuntu 24.04.4，root 用 `~/.ssh/id_rsa` 免密登录 |
+| 代码位置 | `/opt/workbench`（git 仓库，`git pull` 即可更新） |
+| 运行环境 | Node v20.19.0（`/usr/local/bin`，系统自带的 18 不满足 Fastify 5）；依赖用 npm 装，`package-lock.json` 已入库 |
+| 服务 | `workbench.service`，`journalctl -u workbench -f` 看日志 |
+| 反向代理 | `/etc/nginx/conf.d/workbench.conf` 监听 **443**（服务器 80/81 已被 snack-expiry、onlyoffice 占用，未改动） |
+| 证书 | `/etc/nginx/ssl/workbench.crt` / `.key`，自签 10 年，SAN 为 IP |
+| 注册邀请码 | `cd0c4835`（写在 `/opt/workbench/server/.env` 的 `REGISTER_CODE`，可改） |
+| 数据目录 | `/opt/workbench/server/data`（备份 `tar czf wb.tar.gz -C /opt/workbench/server data`） |
+| 前端与安装包 | `/opt/workbench/dist`、`/opt/workbench/downloads`，不在 git 里，需单独上传 |
+
+**部署过程中踩到的坑**：
+
+1. 服务器 `apt update` 被 onlyoffice 仓库的 GPG 错误卡住，NodeSource 源装不上 → 改用 nodejs.org 官方二进制包解压到 `/usr/local`。
+2. 服务器访问 github.com 时通时不通（首次超时，复测 200）→ 第一次用 `git archive` + scp 传代码，通了之后又把目录改造成 git 仓库。
+3. 腾讯云安全组只放行了 22 和 80，443 需要手动加规则（加完才通）。
+4. **WebView2 拒绝自签证书**，桌面端连 `https://IP` 直接报「连不上服务器」→ 在 `tauri.conf.json` 的窗口配置加 `additionalBrowserArgs: "... --ignore-certificate-errors"` 后正常，代价是该桌面端会忽略所有证书错误（个人自用场景可接受）。

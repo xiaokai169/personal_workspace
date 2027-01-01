@@ -172,7 +172,8 @@ sudo ufw allow 80,443/tcp
 | 注册提示「这个用户名已经被占用」 | 换一个用户名 |
 | 忘记密码 | 在 `data/users.json` 里删掉该账号，重新注册；或另建账号 |
 | 网页版看不到「下载桌面端」 | `downloads/` 目录为空或没放 `.exe`；放进去后重启服务 |
-| 改了代码怎么生效 | 后端：`npm run build && sudo systemctl restart workbench`；前端：本地 `pnpm build` 后重新上传 `dist/` |
+| 桌面端提示「连不上服务器」 | 服务器用自签 HTTPS 时，桌面端需要忽略证书错误（v0.1.0 的安装包已内置 `--ignore-certificate-errors`）；或把 `/etc/nginx/ssl/workbench.crt` 装进系统「受信任的根证书颁发机构」 |
+| 改了代码怎么生效 | 后端：`cd /opt/workbench && git pull && cd server && npm run build && sudo systemctl restart workbench`；前端：本地 `pnpm build` 后重传 `dist/`；桌面端：重新打包后把 `.exe` 传进 `downloads/` |
 
 ---
 
