@@ -147,6 +147,20 @@ export async function apiPutDoc(
     return request('PUT', `/api/docs/${kind}`, payload);
 }
 
+/* ------------------------------- AI ------------------------------- */
+
+export interface ChatMessage {
+    role: 'system' | 'user' | 'assistant';
+    content: string;
+}
+
+/** 调用服务端代理的 AI 对话（用的是当前用户自己配置的模型） */
+export async function apiAiChat(
+    messages: ChatMessage[],
+): Promise<{ content: string; model: string }> {
+    return request('POST', '/api/ai/chat', { messages });
+}
+
 /* --------------------------- 桌面端安装包 --------------------------- */
 
 /** GitHub 仓库，安装包发布在 Releases 里 */

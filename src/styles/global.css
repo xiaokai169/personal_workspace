@@ -2240,3 +2240,105 @@ body {
         padding: 24px 18px 18px;
     }
 }
+
+/* ==========================================================================
+   知识库：目录筛选 + AI 问答
+   ========================================================================== */
+
+.kb-folders {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+}
+
+.note-toolbar .input.folder {
+    flex: 0 0 140px;
+    min-width: 0;
+}
+
+.setting-control .input.wide {
+    width: 280px;
+    max-width: 100%;
+}
+
+.kb-ai-panel .note-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.kb-ai-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+    min-height: 0;
+    padding: 14px;
+    overflow-y: auto;
+}
+
+.kb-ai-input {
+    width: 100%;
+    min-height: 76px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text);
+    resize: vertical;
+    outline: none;
+}
+
+.kb-ai-input:focus {
+    border-color: var(--accent);
+}
+
+.kb-ai-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.kb-ai-answer {
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: #f6f9fd;
+    border: 1px solid var(--border);
+    font-size: 13px;
+    line-height: 1.85;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.kb-ai-sources {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+}
+
+.kb-ai-source {
+    text-align: left;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #ffffff;
+    font-family: inherit;
+    font-size: 12.5px;
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.kb-ai-source:hover {
+    background: #f2f7fd;
+    border-color: var(--accent);
+}

@@ -46,7 +46,7 @@ export interface Goal {
     createdAt: string;
 }
 
-/** 笔记 */
+/** 笔记（知识库文档） */
 export interface Note {
     id: string;
     title: string;
@@ -54,6 +54,8 @@ export interface Note {
     content: string;
     tags: string[];
     pinned: boolean;
+    /** 所属目录，空字符串表示未归类 */
+    folder: string;
     createdAt: string;
     updatedAt: string;
 }
@@ -106,12 +108,73 @@ export interface Shortcut {
     group: string;
 }
 
+/** AI 服务商预设（均为 OpenAI 兼容接口） */
+export interface AiProviderPreset {
+    id: string;
+    name: string;
+    baseUrl: string;
+    defaultModel: string;
+}
+
+/** 常见服务商预设，仅用于填充默认地址，不影响调用逻辑 */
+export const AI_PROVIDER_PRESETS: AiProviderPreset[] = [
+    {
+        id: 'deepseek',
+        name: 'DeepSeek',
+        baseUrl: 'https://api.deepseek.com/v1',
+        defaultModel: 'deepseek-chat',
+    },
+    {
+        id: 'qwen',
+        name: '通义千问',
+        baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+        defaultModel: 'qwen-plus',
+    },
+    {
+        id: 'siliconflow',
+        name: '硅基流动',
+        baseUrl: 'https://api.siliconflow.cn/v1',
+        defaultModel: 'Qwen/Qwen2.5-7B-Instruct',
+    },
+    {
+        id: 'openai',
+        name: 'OpenAI',
+        baseUrl: 'https://api.openai.com/v1',
+        defaultModel: 'gpt-4o-mini',
+    },
+    { id: 'custom', name: '自定义', baseUrl: '', defaultModel: '' },
+];
+
+/** AI 助手配置：密钥保存在用户数据里，由服务端代为请求，浏览器不直连 */
+export interface AiConfig {
+    /** 服务商预设 id */
+    provider: string;
+    /** OpenAI 兼容接口地址 */
+    baseUrl: string;
+    /** API Key */
+    apiKey: string;
+    /** 模型名 */
+    model: string;
+    /** 采样温度 0..2 */
+    temperature: number;
+}
+
+export const DEFAULT_AI_CONFIG: AiConfig = {
+    provider: 'deepseek',
+    baseUrl: 'https://api.deepseek.com/v1',
+    apiKey: '',
+    model: 'deepseek-chat',
+    temperature: 0.3,
+};
+
 /** 设置 */
 export interface Settings {
     /** 专注时长 1..180，默认 25 */
     pomodoroFocusMin: number;
     /** 休息时长 1..60，默认 5 */
     pomodoroBreakMin: number;
+    /** 知识库 AI 问答配置 */
+    ai: AiConfig;
 }
 
 /** 数据文件种类（同时是 Rust 侧白名单 key） */
@@ -146,6 +209,7 @@ export interface StoreDataMap {
 export const DEFAULT_SETTINGS: Settings = {
     pomodoroFocusMin: 25,
     pomodoroBreakMin: 5,
+    ai: { ...DEFAULT_AI_CONFIG },
 };
 
 /** 任务未填分类时的默认值 */

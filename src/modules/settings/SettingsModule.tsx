@@ -1,9 +1,12 @@
 /**
  * 系统设置
- * 番茄钟默认时长、本地数据概览、数据存放位置说明
+ * 番茄钟默认时长、AI 助手配置、数据概览
  */
 import { useEffect, useState } from 'react';
-import { useWorkbench } from '../../store/useWorkbench';
+import { ApiFailure, apiAiChat } from '../../api/remote';
+import { flushPending, useWorkbench } from '../../store/useWorkbench';
+import { toast } from '../../store/useToast';
+import { AI_PROVIDER_PRESETS, type AiConfig } from '../../types';
 
 export function SettingsModule() {
     const settings = useWorkbench((state) => state.settings);
@@ -27,13 +30,74 @@ export function SettingsModule() {
         setBreakMinInput(String(settings.pomodoroBreakMin));
     }, [settings.pomodoroBreakMin]);
 
+    /* ------------------------------ AI 助手 ------------------------------ */
+
+    const ai = settings.ai;
+    const [baseUrlInput, setBaseUrlInput] = useState(ai.baseUrl);
+    const [apiKeyInput, setApiKeyInput] = useState(ai.apiKey);
+    const [modelInput, setModelInput] = useState(ai.model);
+    const [tempInput, setTempInput] = useState(String(ai.temperature));
+    const [testing, setTesting] = useState(false);
+
+    useEffect(() => {
+        setBaseUrlInput(ai.baseUrl);
+    }, [ai.baseUrl]);
+    useEffect(() => {
+        setApiKeyInput(ai.apiKey);
+    }, [ai.apiKey]);
+    useEffect(() => {
+        setModelInput(ai.model);
+    }, [ai.model]);
+    useEffect(() => {
+        setTempInput(String(ai.temperature));
+    }, [ai.temperature]);
+
+    /** 合并更新 AI 配置（ai 是嵌套对象，需要整块传） */
+    const commitAi = (patch: Partial<AiConfig>) => {
+        updateSettings({ ai: { ...ai, ...patch } });
+    };
+
+    /** 切换服务商：自动填好该服务商的接口地址与默认模型 */
+    const handleProviderChange = (providerId: string) => {
+        const preset = AI_PROVIDER_PRESETS.find((item) => item.id === providerId);
+        if (!preset) {
+            return;
+        }
+        commitAi({
+            provider: providerId,
+            // 自定义时保留用户已经填好的地址和模型
+            baseUrl: providerId === 'custom' ? ai.baseUrl : preset.baseUrl,
+            model: providerId === 'custom' ? ai.model : preset.defaultModel,
+        });
+    };
+
+    /** 测试连接：先把配置推到服务端，再让 AI 回一句 */
+    const handleTest = async () => {
+        if (testing) {
+            return;
+        }
+        setTesting(true);
+        try {
+            // 设置是防抖保存的，这里强制落盘，保证服务端读到的是最新配置
+            await flushPending();
+            const result = await apiAiChat([
+                { role: 'user', content: '只回复「连接成功」四个字，不要有别的输出。' },
+            ]);
+            toast(`AI 连接成功：${result.content.trim().slice(0, 40)}`, 'info');
+        } catch (error) {
+            toast(error instanceof ApiFailure ? error.message : '测试失败，请检查配置', 'error');
+        } finally {
+            setTesting(false);
+        }
+    };
+
     const totalFocusMinutes = focus.sessions.reduce((sum, session) => sum + session.durationMin, 0);
 
     return (
         <div className="module-page">
             <div className="page-head">
                 <h1 className="page-title">系统设置</h1>
-                <span className="panel-sub">所有数据只保存在本机，不会上传</span>
+                <span className="panel-sub">数据保存在你自己的服务器上，三端同步</span>
             </div>
 
             <div className="settings-grid">
@@ -87,12 +151,130 @@ export function SettingsModule() {
                     </div>
                 </div>
 
+                {/* AI 助手 */}
+                <div className="panel">
+                    <div className="panel-head">
+                        <div className="panel-title">
+                            <span className="emoji">🤖</span>
+                            AI 助手
+                        </div>
+                        <span className={ai.apiKey ? 'tag ok' : 'tag'}>
+                            {ai.apiKey ? '已配置' : '未配置'}
+                        </span>
+                    </div>
+                    <p className="setting-hint" style={{ marginTop: 0 }}>
+                        用于「知识库」里的 AI 问答。接口按 OpenAI 兼容格式调用，
+                        密钥存在你自己的账号数据里，由服务端代为请求，浏览器不直接持有。
+                    </p>
+
+                    <div className="setting-row">
+                        <div>
+                            <div className="setting-label">服务商</div>
+                            <div className="setting-hint">选一个会自动填好地址和默认模型</div>
+                        </div>
+                        <div className="setting-control">
+                            <select
+                                className="input"
+                                value={ai.provider}
+                                onChange={(event) => handleProviderChange(event.target.value)}
+                            >
+                                {AI_PROVIDER_PRESETS.map((preset) => (
+                                    <option key={preset.id} value={preset.id}>
+                                        {preset.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div className="setting-row">
+                        <div>
+                            <div className="setting-label">接口地址</div>
+                            <div className="setting-hint">OpenAI 兼容的 base url，一般以 /v1 结尾</div>
+                        </div>
+                        <div className="setting-control">
+                            <input
+                                className="input wide"
+                                placeholder="https://api.deepseek.com/v1"
+                                value={baseUrlInput}
+                                onChange={(event) => setBaseUrlInput(event.target.value)}
+                                onBlur={() => commitAi({ baseUrl: baseUrlInput.trim() })}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="setting-row">
+                        <div>
+                            <div className="setting-label">API Key</div>
+                            <div className="setting-hint">在服务商控制台申请，只保存在你的账号数据里</div>
+                        </div>
+                        <div className="setting-control">
+                            <input
+                                className="input wide"
+                                type="password"
+                                placeholder="sk-..."
+                                autoComplete="off"
+                                value={apiKeyInput}
+                                onChange={(event) => setApiKeyInput(event.target.value)}
+                                onBlur={() => commitAi({ apiKey: apiKeyInput.trim() })}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="setting-row">
+                        <div>
+                            <div className="setting-label">模型</div>
+                            <div className="setting-hint">比如 deepseek-chat、qwen-plus、gpt-4o-mini</div>
+                        </div>
+                        <div className="setting-control">
+                            <input
+                                className="input"
+                                placeholder="deepseek-chat"
+                                value={modelInput}
+                                onChange={(event) => setModelInput(event.target.value)}
+                                onBlur={() => commitAi({ model: modelInput.trim() })}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="setting-row">
+                        <div>
+                            <div className="setting-label">温度</div>
+                            <div className="setting-hint">0 ~ 2，越小回答越稳定，问答类建议 0.2 ~ 0.5</div>
+                        </div>
+                        <div className="setting-control">
+                            <input
+                                className="input"
+                                type="number"
+                                min={0}
+                                max={2}
+                                step={0.1}
+                                value={tempInput}
+                                onChange={(event) => setTempInput(event.target.value)}
+                                onBlur={() => commitAi({ temperature: Number(tempInput) })}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="setting-row">
+                        <div>
+                            <div className="setting-label">测试连接</div>
+                            <div className="setting-hint">先用一条消息试一次，能回来说明配置可用</div>
+                        </div>
+                        <div className="setting-control">
+                            <button className="btn ghost sm" disabled={testing} onClick={() => void handleTest()}>
+                                {testing ? '测试中…' : '测试连接'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 {/* 数据概览 */}
                 <div className="panel">
                     <div className="panel-head">
                         <div className="panel-title">
                             <span className="emoji">📦</span>
-                            本地数据
+                            数据概览
                         </div>
                     </div>
                     <div className="setting-row">
@@ -114,7 +296,7 @@ export function SettingsModule() {
                         </div>
                     </div>
                     <div className="setting-row">
-                        <div className="setting-label">笔记</div>
+                        <div className="setting-label">知识库文档</div>
                         <div className="setting-control">
                             <span className="tag">{notes.length} 篇</span>
                         </div>
@@ -144,9 +326,10 @@ export function SettingsModule() {
                         </div>
                     </div>
                     <p className="setting-hint" style={{ marginTop: 0 }}>
-                        所有数据以明文 JSON 保存在下面的目录里，可直接复制备份或整体迁移到新电脑。
+                        数据以 JSON 保存在你部署的服务端上，按账号隔离。备份服务端的 data 目录即可，
+                        换服务器时把它拷过去，账号和历史数据都还在。
                     </p>
-                    <div className="path-box">%APPDATA%\com.pxk.workbench\data\</div>
+                    <div className="path-box">/opt/workbench/server/data/users/&lt;用户id&gt;/</div>
                 </div>
 
                 {/* 关于 */}
@@ -164,15 +347,15 @@ export function SettingsModule() {
                         </div>
                     </div>
                     <div className="setting-row">
-                        <div className="setting-label">运行方式</div>
+                        <div className="setting-label">使用方式</div>
                         <div className="setting-control">
-                            <span className="tag">本地离线运行</span>
+                            <span className="tag">桌面端 / 网页版 / 手机</span>
                         </div>
                     </div>
                     <div className="setting-row">
-                        <div className="setting-label">网络请求</div>
+                        <div className="setting-label">数据同步</div>
                         <div className="setting-control">
-                            <span className="tag ok">无</span>
+                            <span className="tag ok">已连接你的服务器</span>
                         </div>
                     </div>
                 </div>

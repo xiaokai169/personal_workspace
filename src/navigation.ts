@@ -26,7 +26,7 @@ export const NAV_ITEMS: NavItem[] = [
     { key: 'tasks', emoji: '📋', label: '任务管理' },
     { key: 'schedules', emoji: '📅', label: '日程安排' },
     { key: 'goals', emoji: '🎯', label: '工作计划' },
-    { key: 'notes', emoji: '📁', label: '文档资料' },
+    { key: 'notes', emoji: '📚', label: '知识库' },
     { key: 'focus', emoji: '⏱️', label: '专注计时' },
     { key: 'shortcuts', emoji: '⚡', label: '快捷工具' },
     { key: 'settings', emoji: '⚙️', label: '系统设置' },

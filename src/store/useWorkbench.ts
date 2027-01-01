@@ -12,8 +12,10 @@ import {
     UnauthorizedError,
 } from '../api/store';
 import {
+    DEFAULT_AI_CONFIG,
     DEFAULT_CATEGORY,
     DEFAULT_SETTINGS,
+    type AiConfig,
     type ActiveRound,
     type FocusData,
     type FocusSession,
@@ -174,6 +176,7 @@ function normalizeNotes(value: unknown): Note[] {
                 ? raw.tags.filter((tag): tag is string => typeof tag === 'string').slice(0, 10)
                 : [],
             pinned: raw.pinned === true,
+            folder: asString(raw.folder).slice(0, 60),
             createdAt: asString(raw.createdAt, now),
             updatedAt: asString(raw.updatedAt, now),
         });
@@ -330,11 +333,24 @@ function normalizeGoals(value: unknown): Goal[] {
     return result;
 }
 
+/** 校验并规范化 AI 配置，缺字段时回落到默认值 */
+function normalizeAiConfig(value: unknown): AiConfig {
+    const raw = (value ?? {}) as Record<string, unknown>;
+    return {
+        provider: asString(raw.provider, DEFAULT_AI_CONFIG.provider),
+        baseUrl: asString(raw.baseUrl, DEFAULT_AI_CONFIG.baseUrl),
+        apiKey: asString(raw.apiKey),
+        model: asString(raw.model, DEFAULT_AI_CONFIG.model),
+        temperature: clampNumber(raw.temperature, 0, 2, DEFAULT_AI_CONFIG.temperature),
+    };
+}
+
 function normalizeSettings(value: unknown): Settings {
     const raw = (value ?? {}) as Record<string, unknown>;
     return {
         pomodoroFocusMin: clampNumber(raw.pomodoroFocusMin, 1, 180, DEFAULT_SETTINGS.pomodoroFocusMin),
         pomodoroBreakMin: clampNumber(raw.pomodoroBreakMin, 1, 60, DEFAULT_SETTINGS.pomodoroBreakMin),
+        ai: normalizeAiConfig(raw.ai),
     };
 }
 
@@ -388,7 +404,10 @@ interface WorkbenchState {
 
     /* 笔记 */
     addNote: () => string;
-    updateNote: (id: string, patch: Partial<Pick<Note, 'title' | 'content' | 'tags' | 'pinned'>>) => void;
+    updateNote: (
+        id: string,
+        patch: Partial<Pick<Note, 'title' | 'content' | 'tags' | 'pinned' | 'folder'>>,
+    ) => void;
     removeNote: (id: string) => void;
 
     /* 专注 */
@@ -546,6 +565,7 @@ export const useWorkbench = create<WorkbenchState>((set, get) => ({
             content: '',
             tags: [],
             pinned: false,
+            folder: '',
             createdAt: now,
             updatedAt: now,
         };
@@ -566,6 +586,9 @@ export const useWorkbench = create<WorkbenchState>((set, get) => ({
         }
         if (Array.isArray(patch.tags)) {
             next.tags = patch.tags.slice(0, 10);
+        }
+        if (typeof patch.folder === 'string') {
+            next.folder = patch.folder.slice(0, 60).trim();
         }
         set({ notes: get().notes.map((note) => (note.id === id ? { ...note, ...next } : note)) });
         schedulePersist('notes');

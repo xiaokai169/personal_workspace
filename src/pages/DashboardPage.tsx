@@ -272,7 +272,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                     key: `note-${note.id}`,
                     type: '笔记',
                     title: note.title,
-                    sub: note.tags.join(' / ') || '文档资料',
+                    sub: note.tags.join(' / ') || '知识库',
                     page: 'notes',
                 });
             }

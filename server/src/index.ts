@@ -11,6 +11,7 @@ import { resolve } from 'node:path';
 import cors from '@fastify/cors';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
+import { chat, type ChatMessage } from './ai.js';
 import { login, logout, register, verifyToken, type User } from './auth.js';
 import { config } from './config.js';
 import { isStoreKind, listDocs, putDoc } from './docs.js';
@@ -152,6 +153,23 @@ app.put('/api/docs/:kind', async (request, reply) => {
         return { conflict: true, remote: result.remote };
     }
     return { version: result.version, updatedAt: result.updatedAt };
+});
+
+/* ------------------------------- AI ------------------------------- */
+
+/** 知识库 AI 问答：用当前用户自己配置的 AI 转发一次对话 */
+app.post('/api/ai/chat', async (request, reply) => {
+    const user = requireUser(request, reply);
+    if (!user) {
+        return;
+    }
+    const body = (request.body ?? {}) as { messages?: ChatMessage[] };
+    const result = await chat(user.id, body.messages ?? []);
+    if (!result.ok) {
+        reply.code(result.status);
+        return { error: result.error };
+    }
+    return { content: result.content, model: result.model };
 });
 
 /* --------------------------- 桌面端安装包 --------------------------- */
