@@ -39,8 +39,11 @@ app.addContentTypeParser('application/json', { parseAs: 'string' }, (_request, b
     }
     try {
         done(null, JSON.parse(text));
-    } catch (error) {
-        done(error as Error, undefined);
+    } catch {
+        // 畸形 JSON 属于客户端问题，标记 400，避免被 Fastify 当成 500
+        const error = new Error('请求体不是合法的 JSON') as Error & { statusCode?: number };
+        error.statusCode = 400;
+        done(error, undefined);
     }
 });
 
