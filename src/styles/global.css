@@ -1743,17 +1743,6 @@ body {
     text-align: center;
 }
 
-.path-box {
-    font-family: 'Consolas', 'Courier New', monospace;
-    font-size: 12px;
-    color: var(--text-dim);
-    background: var(--card-alt);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 9px 12px;
-    word-break: break-all;
-}
-
 /* ==========================================================================
    弹窗与 toast
    ========================================================================== */
@@ -2765,7 +2754,7 @@ body {
     padding: 18px 20px 20px;
 }
 
-/* 视觉顺序：专注设置 | 数据概览 → AI 助手（整行）→ 数据存放 | 关于 */
+/* 视觉顺序：专注设置 | 数据概览 → AI 助手（整行）→ 关于（整行） */
 .settings-grid > .panel:nth-child(1) {
     order: 1;
 }
@@ -2779,12 +2768,9 @@ body {
     grid-column: 1 / -1;
 }
 
-.settings-grid > .panel:nth-child(4) {
+.settings-grid > .panel.panel-about {
     order: 4;
-}
-
-.settings-grid > .panel:nth-child(5) {
-    order: 5;
+    grid-column: 1 / -1;
 }
 
 .setting-row {
@@ -2829,7 +2815,8 @@ body {
         grid-template-columns: 1fr;
     }
 
-    .settings-grid > .panel.panel-ai {
+    .settings-grid > .panel.panel-ai,
+    .settings-grid > .panel.panel-about {
         grid-column: auto;
     }
 

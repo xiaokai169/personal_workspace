@@ -356,23 +356,8 @@ export function SettingsModule() {
                     </div>
                 </div>
 
-                {/* 数据存放位置 */}
-                <div className="panel">
-                    <div className="panel-head">
-                        <div className="panel-title">
-                            <span className="emoji">💾</span>
-                            数据存放位置
-                        </div>
-                    </div>
-                    <p className="setting-hint" style={{ marginTop: 0 }}>
-                        数据以 JSON 保存在你部署的服务端上，按账号隔离。备份服务端的 data 目录即可，
-                        换服务器时把它拷过去，账号和历史数据都还在。
-                    </p>
-                    <div className="path-box">/opt/workbench/server/data/users/&lt;用户id&gt;/</div>
-                </div>
-
                 {/* 关于 */}
-                <div className="panel">
+                <div className="panel panel-about">
                     <div className="panel-head">
                         <div className="panel-title">
                             <span className="emoji">ℹ️</span>
