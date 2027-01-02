@@ -177,6 +177,53 @@ export async function loadAll(): Promise<{ docs: Record<string, unknown>; offlin
     return { docs: merged, offline: false };
 }
 
+/** 轮询同步时拉到的、比本地缓存更新的数据 */
+export interface PulledUpdate {
+    kind: StoreKind;
+    data: unknown;
+}
+
+/**
+ * 轮询用：拉一次云端，把版本比本地缓存新的部分回传
+ * - 本地有未上传改动的 kind 跳过（交给 saveDoc 走冲突流程，不在这里直接覆盖）
+ * - 断网返回 offline: true，不抛错
+ * - 登录失效抛 UnauthorizedError
+ */
+export async function pullRemoteUpdates(): Promise<{ changed: PulledUpdate[]; offline: boolean }> {
+    const cache = readCache();
+
+    let remoteDocs: RemoteDoc[];
+    try {
+        remoteDocs = await apiFetchDocs();
+    } catch (error) {
+        if (error instanceof ApiFailure && error.status === 401) {
+            throw new UnauthorizedError();
+        }
+        return { changed: [], offline: true };
+    }
+
+    const changed: PulledUpdate[] = [];
+    for (const doc of remoteDocs) {
+        const kind = doc.kind as StoreKind;
+        if (cache.dirty.includes(kind)) {
+            continue;
+        }
+        const local = cache.docs[doc.kind];
+        if (!local || doc.version > local.version) {
+            cache.docs[doc.kind] = {
+                version: doc.version,
+                updatedAt: doc.updatedAt,
+                data: doc.data,
+            };
+            changed.push({ kind, data: doc.data });
+        }
+    }
+    if (changed.length > 0) {
+        writeCache(cache);
+    }
+    return { changed, offline: false };
+}
+
 /**
  * 保存某一类数据
  * - 成功：返回新版本号

@@ -15,7 +15,12 @@ import {
 import { flushPending, useWorkbench } from '../../store/useWorkbench';
 import { checkForUpdate, installUpdate } from '../../utils/updater';
 import { toast } from '../../store/useToast';
-import { AI_PROVIDER_PRESETS, THEME_OPTIONS, type AiConfig } from '../../types';
+import {
+    AI_PROVIDER_PRESETS,
+    THEME_OPTIONS,
+    type AiConfig,
+    type ReminderSettings,
+} from '../../types';
 import { formatDateTime } from '../../utils/date';
 
 export function SettingsModule() {
@@ -39,6 +44,20 @@ export function SettingsModule() {
     useEffect(() => {
         setBreakMinInput(String(settings.pomodoroBreakMin));
     }, [settings.pomodoroBreakMin]);
+
+    /* ------------------------------ 提醒设置 ------------------------------ */
+
+    const reminder = settings.reminder;
+    const [leadInput, setLeadInput] = useState(String(reminder.leadMinutes));
+
+    useEffect(() => {
+        setLeadInput(String(reminder.leadMinutes));
+    }, [reminder.leadMinutes]);
+
+    /** 合并更新提醒配置（reminder 是嵌套对象，需要整块传） */
+    const commitReminder = (patch: Partial<ReminderSettings>) => {
+        updateSettings({ reminder: { ...reminder, ...patch } });
+    };
 
     /* ------------------------------ AI 助手 ------------------------------ */
 
@@ -238,6 +257,78 @@ export function SettingsModule() {
                                     </button>
                                 ))}
                             </div>
+                        </div>
+                    </div>
+                    <div className="setting-row">
+                        <div>
+                            <div className="setting-label">日程到点提醒</div>
+                            <div className="setting-hint">
+                                日程开始前用系统通知提醒你（应用需保持打开）
+                            </div>
+                        </div>
+                        <div className="setting-control">
+                            <label className="check-label">
+                                <input
+                                    type="checkbox"
+                                    className="checkbox"
+                                    checked={reminder.scheduleEnabled}
+                                    onChange={(event) =>
+                                        commitReminder({ scheduleEnabled: event.target.checked })
+                                    }
+                                />
+                                开启
+                            </label>
+                            {reminder.scheduleEnabled ? (
+                                <>
+                                    <span className="setting-hint">提前</span>
+                                    <input
+                                        className="input"
+                                        type="number"
+                                        min={0}
+                                        max={120}
+                                        value={leadInput}
+                                        onChange={(event) => setLeadInput(event.target.value)}
+                                        onBlur={() =>
+                                            commitReminder({ leadMinutes: Number(leadInput) })
+                                        }
+                                    />
+                                    <span className="setting-hint">分钟</span>
+                                </>
+                            ) : null}
+                        </div>
+                    </div>
+                    <div className="setting-row">
+                        <div>
+                            <div className="setting-label">每日汇总提醒</div>
+                            <div className="setting-hint">
+                                每天这个时间把今天要做的事汇总通知一次（今天没事就不发）
+                            </div>
+                        </div>
+                        <div className="setting-control">
+                            <label className="check-label">
+                                <input
+                                    type="checkbox"
+                                    className="checkbox"
+                                    checked={reminder.dailyDigest}
+                                    onChange={(event) =>
+                                        commitReminder({ dailyDigest: event.target.checked })
+                                    }
+                                />
+                                开启
+                            </label>
+                            {reminder.dailyDigest ? (
+                                <input
+                                    className="input time-input"
+                                    type="time"
+                                    value={reminder.dailyDigestTime}
+                                    onChange={(event) =>
+                                        commitReminder({
+                                            dailyDigestTime:
+                                                event.target.value || reminder.dailyDigestTime,
+                                        })
+                                    }
+                                />
+                            ) : null}
                         </div>
                     </div>
                     <div className="setting-row">

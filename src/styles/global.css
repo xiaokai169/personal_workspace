@@ -3554,3 +3554,180 @@ body {
 :root[data-theme='dark'] .kb-ai-source:hover {
     background: rgba(255, 255, 255, 0.08);
 }
+
+/* ==========================================================================
+   提醒：今日提醒弹窗 + 设置里的开关小控件
+   ========================================================================== */
+
+.check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--text-dim);
+    cursor: pointer;
+    user-select: none;
+}
+
+.checkbox {
+    width: 16px;
+    height: 16px;
+    accent-color: #6d6bf5;
+    cursor: pointer;
+}
+
+.setting-control .input.time-input {
+    width: 116px;
+    text-align: center;
+}
+
+.reminder-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 250;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(22, 34, 72, 0.34);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+}
+
+.reminder-card {
+    width: 480px;
+    max-width: 100%;
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 22px 16px;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid var(--glass-edge);
+    box-shadow: 0 28px 60px rgba(20, 34, 80, 0.28);
+}
+
+.reminder-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.reminder-date {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--text-faint);
+}
+
+.reminder-body {
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-y: auto;
+}
+
+.reminder-section-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-dim);
+}
+
+.reminder-section-title span {
+    padding: 0 6px;
+    border-radius: 7px;
+    background: var(--card-alt);
+    color: var(--text-faint);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.reminder-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.8);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+}
+
+.reminder-item:hover {
+    border-color: rgba(75, 123, 245, 0.5);
+    background: var(--accent-soft);
+}
+
+.reminder-item.urgent {
+    border-left: 3px solid var(--red);
+}
+
+.reminder-item-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 13.5px;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.reminder-item-meta {
+    flex-shrink: 0;
+    font-size: 12px;
+    color: var(--text-dim);
+}
+
+.reminder-item.urgent .reminder-item-meta {
+    color: var(--red);
+}
+
+.reminder-foot {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--hair);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.reminder-foot-hint {
+    font-size: 12px;
+    color: var(--text-faint);
+}
+
+:root[data-theme='dark'] .reminder-mask {
+    background: rgba(2, 6, 16, 0.62);
+}
+
+:root[data-theme='dark'] .reminder-card {
+    background: #151c30;
+    box-shadow: 0 28px 60px rgba(0, 0, 0, 0.6);
+}
+
+:root[data-theme='dark'] .reminder-item {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+:root[data-theme='dark'] .reminder-item:hover {
+    background: rgba(110, 168, 255, 0.14);
+    border-color: rgba(110, 168, 255, 0.5);
+}
+
+:root[data-theme='dark'] .reminder-section-title span {
+    background: rgba(255, 255, 255, 0.08);
+}

@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import {
     loadAll,
     OfflineError,
+    pullRemoteUpdates,
     RemoteNewerError,
     saveDoc,
     UnauthorizedError,
@@ -22,6 +23,7 @@ import {
     type Goal,
     type Note,
     type Priority,
+    type ReminderSettings,
     type Schedule,
     type Settings,
     type Shortcut,
@@ -345,6 +347,20 @@ function normalizeAiConfig(value: unknown): AiConfig {
     };
 }
 
+/** 提醒配置归一化：开关缺省为开，提前分钟数限制在 0~120，时间格式校验 */
+function normalizeReminder(value: unknown): ReminderSettings {
+    const raw = (value ?? {}) as Record<string, unknown>;
+    const timeRaw = asString(raw.dailyDigestTime, DEFAULT_SETTINGS.reminder.dailyDigestTime).trim();
+    return {
+        scheduleEnabled: raw.scheduleEnabled !== false,
+        leadMinutes: clampNumber(raw.leadMinutes, 0, 120, DEFAULT_SETTINGS.reminder.leadMinutes),
+        dailyDigest: raw.dailyDigest !== false,
+        dailyDigestTime: /^([01]\d|2[0-3]):[0-5]\d$/.test(timeRaw)
+            ? timeRaw
+            : DEFAULT_SETTINGS.reminder.dailyDigestTime,
+    };
+}
+
 function normalizeSettings(value: unknown): Settings {
     const raw = (value ?? {}) as Record<string, unknown>;
     // 主题只认三个合法值，其余（含旧数据里没有该字段）回落浅色
@@ -357,6 +373,7 @@ function normalizeSettings(value: unknown): Settings {
         pomodoroFocusMin: clampNumber(raw.pomodoroFocusMin, 1, 180, DEFAULT_SETTINGS.pomodoroFocusMin),
         pomodoroBreakMin: clampNumber(raw.pomodoroBreakMin, 1, 60, DEFAULT_SETTINGS.pomodoroBreakMin),
         theme,
+        reminder: normalizeReminder(raw.reminder),
         ai: normalizeAiConfig(raw.ai),
     };
 }
@@ -402,6 +419,8 @@ interface WorkbenchState {
     goals: Goal[];
 
     bootstrap: () => Promise<void>;
+    /** 轮询同步：推本地待写改动 + 拉云端较新的部分并刷新界面 */
+    syncNow: () => Promise<void>;
 
     /* 待办 */
     addTask: (draft: TaskDraft) => boolean;
@@ -487,6 +506,28 @@ export const useWorkbench = create<WorkbenchState>((set, get) => ({
             // 极端情况也要让界面能起来，不能白屏
             set({ ready: true });
             toast(`加载数据失败：${String(error)}`, 'error');
+        }
+    },
+
+    /** 轮询同步：先推本地待写改动，再拉云端较新的部分并刷新界面（其他设备的改动靠它跟上） */
+    syncNow: async () => {
+        try {
+            if (pendingKinds.size > 0) {
+                await flushPending();
+            }
+            const { changed, offline } = await pullRemoteUpdates();
+            useSession.getState().setOnline(!offline);
+            if (offline || changed.length === 0) {
+                return;
+            }
+            for (const item of changed) {
+                applyRemoteDoc(item.kind, item.data);
+            }
+            toast('已同步其他设备的改动', 'info');
+        } catch (error) {
+            if (error instanceof UnauthorizedError) {
+                useSession.getState().handleUnauthorized();
+            }
         }
     },
 

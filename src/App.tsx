@@ -10,6 +10,7 @@ import { desktopDownloadUrl, isTauri } from './api/remote';
 import { LoginPage } from './components/LoginPage';
 import { ServerSetupPage } from './components/ServerSetupPage';
 import { ToastLayer } from './components/ToastLayer';
+import { TodayReminder } from './components/TodayReminder';
 import { FocusModule } from './modules/focus/FocusModule';
 import { GoalsModule } from './modules/goals/GoalsModule';
 import { NotesModule } from './modules/notes/NotesModule';
@@ -22,6 +23,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { flushPending, resetWorkbench, useWorkbench } from './store/useWorkbench';
 import { useSession } from './store/useSession';
 import { toast } from './store/useToast';
+import { runReminderTick } from './utils/reminders';
 import { applyTheme, readCachedTheme, resolveTheme } from './utils/theme';
 import { checkForUpdate, installUpdate, type AvailableUpdate } from './utils/updater';
 
@@ -165,6 +167,51 @@ export default function App() {
         };
     }, [dataReady, themeMode]);
 
+    const activeUserId = sessionUser?.id ?? '';
+
+    // 多端同步：页面可见时每 15 秒拉一次云端改动；切回窗口 / 重新聚焦时立即拉一次
+    useEffect(() => {
+        if (!activeUserId || !dataReady) {
+            return;
+        }
+        const sync = () => {
+            if (document.visibilityState === 'hidden') {
+                return;
+            }
+            void useWorkbench.getState().syncNow();
+        };
+        const timer = window.setInterval(sync, 15000);
+        document.addEventListener('visibilitychange', sync);
+        window.addEventListener('focus', sync);
+        return () => {
+            window.clearInterval(timer);
+            document.removeEventListener('visibilitychange', sync);
+            window.removeEventListener('focus', sync);
+        };
+    }, [activeUserId, dataReady]);
+
+    // 提醒调度：数据就绪后每 30 秒检查一次，日程到点 / 每日汇总到点就发系统通知
+    useEffect(() => {
+        if (!activeUserId || !dataReady) {
+            return;
+        }
+        const tick = () => {
+            void runReminderTick(activeUserId);
+        };
+        tick();
+        const timer = window.setInterval(tick, 30000);
+        const onVisible = () => {
+            if (document.visibilityState === 'visible') {
+                tick();
+            }
+        };
+        document.addEventListener('visibilitychange', onVisible);
+        return () => {
+            window.clearInterval(timer);
+            document.removeEventListener('visibilitychange', onVisible);
+        };
+    }, [activeUserId, dataReady]);
+
     if (!sessionReady) {
         return <div className="app-loading">正在检查登录状态…</div>;
     }
@@ -291,6 +338,7 @@ export default function App() {
                 </main>
             </div>
 
+            <TodayReminder userId={activeUserId} onNavigate={setPage} />
             <ToastLayer />
         </div>
     );

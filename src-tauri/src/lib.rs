@@ -22,6 +22,8 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         // 更新装完后重启应用
         .plugin(tauri_plugin_process::init())
+        // 系统通知：日程到点 / 每日汇总提醒（Windows 右下角通知）
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             if cfg!(debug_assertions) {
                 app.handle().plugin(

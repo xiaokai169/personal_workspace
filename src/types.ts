@@ -177,6 +177,18 @@ export const THEME_OPTIONS: Array<{ value: ThemeMode; label: string }> = [
     { value: 'system', label: '跟随系统' },
 ];
 
+/** 提醒配置 */
+export interface ReminderSettings {
+    /** 日程到点提醒开关 */
+    scheduleEnabled: boolean;
+    /** 提前多少分钟提醒（0 = 只在开始时提醒） */
+    leadMinutes: number;
+    /** 每日汇总提醒开关 */
+    dailyDigest: boolean;
+    /** 每日汇总时间 HH:mm */
+    dailyDigestTime: string;
+}
+
 export interface Settings {
     /** 专注时长 1..180，默认 25 */
     pomodoroFocusMin: number;
@@ -184,6 +196,8 @@ export interface Settings {
     pomodoroBreakMin: number;
     /** 界面主题，默认浅色 */
     theme: ThemeMode;
+    /** 提醒配置 */
+    reminder: ReminderSettings;
     /** 知识库 AI 问答配置 */
     ai: AiConfig;
 }
@@ -221,6 +235,12 @@ export const DEFAULT_SETTINGS: Settings = {
     pomodoroFocusMin: 25,
     pomodoroBreakMin: 5,
     theme: 'light',
+    reminder: {
+        scheduleEnabled: true,
+        leadMinutes: 10,
+        dailyDigest: true,
+        dailyDigestTime: '09:30',
+    },
     ai: { ...DEFAULT_AI_CONFIG },
 };
 
